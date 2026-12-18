@@ -33,6 +33,16 @@ No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
   `anima_mem action=source`) follows it to the original message in Hermes'
   `state.db` (read-only, one SQL lookup). The mini-packet adds a
   `Source d'origine` hint when the journal line has a reference.
+- **Retrieval strength & freshness (v0.2.3)** — a spaced recall lengthens the
+  half-life (FSRS-style stability, +50% per spaced recall, cap x2.5); tiers
+  follow the last contact OR the last successful recall; stale topics (>30 d)
+  are flagged "à revérifier" in `mem verifier` and in the mini-packet.
+- **Coverage route** — `mem couverture`: every topic by tier, with status,
+  next step, deadline and alert, without any similarity (10/10 topics vs 2/10
+  for a top-k query on the same request).
+- **Measured net value** (`banc_netvaleur.py`, 6 questions, same local reader):
+  ANIMA 6/6 - raw-journal RAG 1/6 - naive top-4 3/6; FAMA (valid fact present
+  AND invalidated fact absent) 1 vs 0 / 0 after dropping an outdated state line.
 - **Tool `anima_mem`** — 13 actions: `wake, brief, verifier, source, absence,
   echeance, find, resume, touch, next, decide, hot, tiers`.
 - Everything is **fail-open**: missing engine, broken topic → the turn goes on.

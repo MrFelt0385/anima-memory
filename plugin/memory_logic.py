@@ -84,6 +84,8 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160) -> str:
         lignes.append("Absences : " + absences[-1][:160])
     if any(re.search(r"\[s:[^\]\s]+\]", l) for l in journal[-2:]):
         lignes.append(f"Source d'origine : mem source {t['slug']}")
+    if float(t.get("fraicheur") or t.get("age") or 0) > 30:
+        lignes.append("⚠ état ancien : à revérifier avant d'affirmer (mem source ou mem verifier)")
     txt = "\n".join(lignes)
     if len(txt) > maxc:
         txt = txt[:maxc].rsplit("\n", 1)[0]

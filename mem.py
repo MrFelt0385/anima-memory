@@ -28,6 +28,7 @@ Commandes :
   echeance <sujet> <date>  échéance (alerte au réveil une fois dépassée ; « - » retire)
   absence <sujet> "texte"  inscrit une absence datée (« vérifié, aucune trace »)
   source <ref|sujet> [--texte "…"]  suivre une référence [s:…] jusqu'au message d'origine (state.db, lecture seule)
+  couverture             route de couverture : tous les sujets par échelle (statut, prochain pas, échéance, alerte)
   new <sujet> --title X  créer un sujet
   tiers                  vue des 5 échelles
   sync                   reconstruire l'index JSON
@@ -103,13 +104,18 @@ def age_label(a: float) -> str:
     return f"il y a {a/365.25:.1f} an(s)"
 
 
-def heat_of(last_touch: str, touches: int = 1, recalls: int = 0, last_recall: str | None = None) -> float:
+def heat_of(last_touch: str, touches: int = 1, recalls: int = 0, last_recall: str | None = None,
+            gaps: list | None = None) -> float:
     """Chaleur = force de la trace × décroissance exponentielle (demi-vie 7 j).
 
     Force de la trace (inspiration synaptogenèse) : ce n'est pas l'écriture qui
     consolide, c'est la RÉCUPÉRATION répétée, et un rappel après une longue
     pause consolide plus qu'un rappel à chaud (effet d'espacement).
     La récence retenue est celle du dernier contact OU du dernier rappel.
+    Stabilité (style FSRS) : chaque rappel espacé (écart ≥ 1 j) allonge la
+    demi-vie de 50 %, plafond ×2,5 — la mémoire décroît plus lentement après
+    des récupérations réussies ; la charge et l'importance, elles, ne décroissent
+    jamais (force de stockage ≠ force de récupération, Bjork).
     """
     strongest = last_touch
     dl = parse_date(last_touch)
@@ -117,7 +123,8 @@ def heat_of(last_touch: str, touches: int = 1, recalls: int = 0, last_recall: st
     if dr is not None and (dl is None or dr >= dl):
         strongest = last_recall or last_touch
     a = age_days(strongest)
-    return round(trace_strength(touches, recalls) * (0.5 ** (a / HALF_LIFE_DAYS)), 3)
+    hl = HALF_LIFE_DAYS * (1.0 + 0.5 * min(3, len(gaps or [])))
+    return round(trace_strength(touches, recalls) * (0.5 ** (a / hl)), 3)
 
 
 def trace_strength(touches: int, recalls: int = 0) -> float:
@@ -130,8 +137,11 @@ def last_touch_weight(n: int) -> float:
     return 1.0 + min(1.0, math.log1p(max(1, n)) / 3.0)
 
 
-def tier_of(last_touch: str) -> str:
-    a = age_days(last_touch)
+def tier_of(last_touch: str, last_recall: str | None = None) -> str:
+    """Échelle de chaleur : récence = dernier contact OU dernier rappel réussi."""
+    dl, dr = parse_date(last_touch), (parse_date(last_recall) if last_recall else None)
+    strongest = (last_recall or "") if (dr is not None and (dl is None or dr >= dl)) else last_touch
+    a = age_days(strongest or last_touch)
     if a < 1:
         return "chaud"
     if a <= 3:
@@ -229,8 +239,10 @@ def load_all() -> list:
             t["last_recall"] = rec.get("last") or ""
             t["gaps"] = rec.get("gaps") or []
             t["age"] = age_days(lt)
-            t["tier"] = tier_of(lt)
-            t["heat"] = heat_of(lt, t["touches"], t["recalls"], t["last_recall"] or None)
+            t["tier"] = tier_of(lt, t["last_recall"] or None)
+            t["heat"] = heat_of(lt, t["touches"], t["recalls"], t["last_recall"] or None, t["gaps"])
+            strong = max([x for x in (lt, t["last_recall"] or "") if x])
+            t["fraicheur"] = age_days(strong)
             t["title"] = t["meta"].get("title") or t["slug"]
             t["status"] = t["meta"].get("status") or "—"
             t["nxt"] = extract_next(t["body"])
@@ -405,7 +417,7 @@ def cmd_resume(q: str) -> str:
         near = [x["title"] for x in cands if any(w in x["title"].lower() for w in q.lower().split())][:5]
         return f"sujet introuvable : « {q} »" + (f"\nproches : {', '.join(near)}" if near else "")
     e = record_recall(t["slug"])
-    heat = heat_of(t["last_touch"], t["touches"], e["n"], e["last"] or None)
+    heat = heat_of(t["last_touch"], t["touches"], e["n"], e["last"] or None, e.get("gaps"))
     out = [
         f"═══ {t['title']} ═══",
         f"statut {t['status']} · dernier contact {age_label(t['age'])} ({t['last_touch']}) · "
@@ -609,6 +621,9 @@ def cmd_verifier(question: str, sujet: str = "", budget: int = 900) -> str:
         e = t.get("echeance") or ""
         if e and age_days(e) > 0:
             out.append(f"   Alerte : échéance {e} DÉPASSÉE, aucune trace de résolution")
+        if t.get("fraicheur", 0) > 30:
+            out.append(f"   ⚠ état ancien ({int(t['fraicheur'])} j) : à revérifier avant d'affirmer "
+                       f"— `mem source {t['slug']}` ou une source vivante")
         out.append("")
     txt = "\n".join(out).strip()
     if len(txt) > budget:
@@ -692,6 +707,34 @@ def cmd_source(arg: str, needle: str = "", db: str = "") -> str:
     ts = _dt.datetime.fromtimestamp(row["timestamp"] or 0).strftime("%Y-%m-%d %H:%M")
     body = re.sub(r"\s+", " ", row["content"] or "").strip()[:600]
     return f"SOURCE — s:{row['session_id']} · m:{row['id']} · {ts} · {row['role']}\n{body}"
+
+
+def cmd_couverture() -> str:
+    """Route System-2 (couverture) : parcours de tous les sujets, sans similarité.
+
+    Pour les questions « où en est-on partout ? » : chaque sujet par échelle de
+    temps, avec statut, prochain pas, échéance et alerte. Aucun score lexical —
+    la complétude vient de l'arborescence, pas du top-k (Mnemis, ACL 2026).
+    """
+    ts = load_all()
+    out = [f"COUVERTURE — {len(ts)} sujet(s), parcours hiérarchique (sans similarité)", ""]
+    for tier in TIER_ORDER:
+        grp = [t for t in ts if t["tier"] == tier]
+        if not grp:
+            continue
+        out.append(f"{TIER_ICON[tier]} {tier.upper()} — {len(grp)}")
+        for t in sorted(grp, key=lambda x: -x["heat"]):
+            ech = f" · échéance {t['echeance']}" if t.get("echeance") else ""
+            old = " · ANCIEN : à revérifier" if t.get("fraicheur", 0) > 30 else ""
+            out.append(f"  {t['title']} [{t['status']}] — {age_label(t['age'])}{ech}{old}")
+            if t.get("nxt"):
+                out.append(f"      → {t['nxt'][:150]}")
+        out.append("")
+    al = [x for x in alertes(ts) if x.strip()]
+    if al:
+        out.append("ALERTES :")
+        out += al
+    return "\n".join(out).rstrip()
 
 
 def cmd_sync() -> str:
@@ -914,6 +957,8 @@ def main(argv: list) -> int:
         out = cmd_hot(float(flag("--days", 3)))
     elif cmd == "tiers":
         out = cmd_tiers()
+    elif cmd == "couverture":
+        out = cmd_couverture()
     elif cmd == "resume":
         out = cmd_resume(" ".join(args)) if args else __doc__
     elif cmd == "find":
