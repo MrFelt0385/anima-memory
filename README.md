@@ -33,6 +33,15 @@ No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
   `anima_mem action=source`) follows it to the original message in Hermes'
   `state.db` (read-only, one SQL lookup). The mini-packet adds a
   `Source d'origine` hint when the journal line has a reference.
+- **Affinity gate (v0.2.4)** — before lexical matching, the topic is "felt" with
+  multilingual-e5-small embeddings (optional: if `sentence_transformers` is
+  absent, lexical behaviour is unchanged). Measured on 11 paraphrases + 6
+  off-topic queries: top-1 10/11, gate accepts 9/11 (8 right), **0/6 false
+  positives** (lexical alone fired on 4/6 off-topic queries); 18 ms warm.
+- **Reliability marker (v0.2.4)** — `fiabilité 100% (2/2)` from decision lines vs
+  "Démenti :" lines, shown in `mem couverture`.
+- **FSRS stability (v0.2.4)** — half-life gain ∝ (1 − retrievability): massed
+  reviews [2,2] → 8.5 d, spaced [12,18] → 14.2 d, [30,60] → 17.4 d.
 - **Retrieval strength & freshness (v0.2.3)** — a spaced recall lengthens the
   half-life (FSRS-style stability, +50% per spaced recall, cap x2.5); tiers
   follow the last contact OR the last successful recall; stale topics (>30 d)

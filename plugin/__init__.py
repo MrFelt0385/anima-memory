@@ -186,7 +186,7 @@ def register(ctx):
             return None
         try:
             logic = _logic()
-            hits = logic.match_topics(mem, msg, max_n=1)
+            hits = logic.match_topics_gated(mem, msg, max_n=1)
             if not hits or hits[0][0] < cfg_float("topic_threshold", 2.0):
                 return None
             t = hits[0][1]
@@ -217,7 +217,7 @@ def register(ctx):
             slug = logic.get_last_topic(sid)
             if not slug:
                 msg = kwargs.get("user_message") or ""
-                hits = logic.match_topics(mem, msg if isinstance(msg, str) else "", max_n=1) if msg else []
+                hits = logic.match_topics_gated(mem, msg if isinstance(msg, str) else "", max_n=1) if msg else []
                 if hits and hits[0][0] >= cfg_float("topic_threshold", 2.0):
                     slug = hits[0][1]["slug"]
             if not slug:

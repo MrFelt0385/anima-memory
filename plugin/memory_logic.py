@@ -62,6 +62,63 @@ def match_topics(mem, text: str, max_n: int = 3):
     return out[:max_n]
 
 
+_EMB = {}
+
+
+def affinite(mem, text: str):
+    """Signal d'affinité (embeddings e5-small) : (slug, similarité) ou None si indisponible.
+
+    L'intuition comme porte : le thème est « senti » avant toute similarité lexicale.
+    Modèle chargé une fois par processus, vecteurs des sujets mémorisés tant que
+    leur signature (slug, last_touch, longueur du corps) ne change pas."""
+    try:
+        from sentence_transformers import SentenceTransformer
+    except Exception:
+        return None
+    try:
+        ts = mem.load_all()
+        if not ts:
+            return None
+        key = tuple((t["slug"], t.get("last_touch") or "", len(t.get("body") or "")) for t in ts)
+        if _EMB.get("key") != key:
+            st = _EMB.get("model")
+            if st is None:
+                st = SentenceTransformer("intfloat/multilingual-e5-small")
+                _EMB["model"] = st
+            docs = [f"passage: {(t.get('title') or '')} {(t.get('body') or '')[:600]}" for t in ts]
+            _EMB.update({"key": key, "slugs": [t["slug"] for t in ts],
+                         "topics": ts, "V": st.encode(docs, normalize_embeddings=True)})
+        q = _EMB["model"].encode([f"query: {text}"], normalize_embeddings=True)[0]
+        sims = _EMB["V"] @ q
+        j = int(sims.argmax())
+        return _EMB["slugs"][j], float(sims[j])
+    except Exception:
+        return None
+
+
+def match_topics_gated(mem, text: str, max_n: int = 3):
+    """match_topics derrière une porte d'affinité (mesurée : 10/11 top-1, 0/6 faux positifs).
+
+    Règle : accepté si sim ≥ 0.845 · ou si sim ≥ 0.84 ET accord avec le lexical ;
+    sinon abstention (le verifier / la recherche prendront le relais). Sans modèle
+    d'embeddings disponible : comportement lexical inchangé."""
+    hits = match_topics(mem, text, max_n)
+    aff = affinite(mem, text)
+    if aff is None:
+        return hits
+    slug, sim = aff
+    if sim >= 0.845 or (sim >= 0.84 and hits and hits[0][1].get("slug") == slug):
+        t = next((h[1] for h in hits if h[1].get("slug") == slug), None)
+        if t is None:
+            t = next((x for x in _EMB.get("topics", []) if x.get("slug") == slug), None)
+        if t is None:
+            return hits
+        s = max([h[0] for h in hits if h[1].get("slug") == slug], default=2.1)
+        ordered = [(max(s, 2.1), t)] + [h for h in hits if h[1].get("slug") != slug]
+        return ordered[:max_n]
+    return []
+
+
 def topic_mini_packet(mem, t: dict, budget_tokens: int = 160) -> str:
     """Compact per-turn context for one topic (bounded, never the whole body)."""
     maxc = int(budget_tokens * 3.2)

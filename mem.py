@@ -112,10 +112,11 @@ def heat_of(last_touch: str, touches: int = 1, recalls: int = 0, last_recall: st
     consolide, c'est la RÉCUPÉRATION répétée, et un rappel après une longue
     pause consolide plus qu'un rappel à chaud (effet d'espacement).
     La récence retenue est celle du dernier contact OU du dernier rappel.
-    Stabilité (style FSRS) : chaque rappel espacé (écart ≥ 1 j) allonge la
-    demi-vie de 50 %, plafond ×2,5 — la mémoire décroît plus lentement après
-    des récupérations réussies ; la charge et l'importance, elles, ne décroissent
-    jamais (force de stockage ≠ force de récupération, Bjork).
+    Stabilité (loi FSRS) : le gain de demi-vie d'un rappel espacé est
+    proportionnel à (1 − récupérabilité) au moment du rappel — un rappel juste
+    avant l'oubli consolide plus qu'un rappel à chaud ; plafond ×2,5. La charge
+    et l'importance, elles, ne décroissent jamais (force de stockage ≠ force de
+    récupération, Bjork).
     """
     strongest = last_touch
     dl = parse_date(last_touch)
@@ -123,7 +124,15 @@ def heat_of(last_touch: str, touches: int = 1, recalls: int = 0, last_recall: st
     if dr is not None and (dl is None or dr >= dl):
         strongest = last_recall or last_touch
     a = age_days(strongest)
-    hl = HALF_LIFE_DAYS * (1.0 + 0.5 * min(3, len(gaps or [])))
+    hl = HALF_LIFE_DAYS
+    for g in (gaps or []):
+        try:
+            gi = float(g)
+        except (TypeError, ValueError):
+            continue
+        if gi >= 1:
+            r = 0.5 ** (gi / hl)                     # récupérabilité au rappel
+            hl = min(HALF_LIFE_DAYS * 2.5, hl * (1.0 + 0.6 * (1.0 - r)))
     return round(trace_strength(touches, recalls) * (0.5 ** (a / hl)), 3)
 
 
@@ -709,6 +718,17 @@ def cmd_source(arg: str, needle: str = "", db: str = "") -> str:
     return f"SOURCE — s:{row['session_id']} · m:{row['id']} · {ts} · {row['role']}\n{body}"
 
 
+def fiabilite(t: dict) -> str:
+    """Marqueur somatif du sujet : décisions consignées vs démentis (« Démenti : … »)."""
+    body = t.get("body") or ""
+    dec = body.count("Décision :")
+    dem = len(re.findall(r"(?m)^-\s*\d{4}-\d{2}-\d{2}\b.*\b(D[ée]menti|Annul[ée]e?|Infirm[ée]e?|INFIRM[ÉE])\b", body))
+    if dec == 0 and dem == 0:
+        return ""
+    taux = max(0.0, (dec - dem) / dec) if dec else 0.0
+    return f"fiabilité {int(round(taux * 100))}% ({max(0, dec - dem)}/{dec})"
+
+
 def cmd_couverture() -> str:
     """Route System-2 (couverture) : parcours de tous les sujets, sans similarité.
 
@@ -726,7 +746,8 @@ def cmd_couverture() -> str:
         for t in sorted(grp, key=lambda x: -x["heat"]):
             ech = f" · échéance {t['echeance']}" if t.get("echeance") else ""
             old = " · ANCIEN : à revérifier" if t.get("fraicheur", 0) > 30 else ""
-            out.append(f"  {t['title']} [{t['status']}] — {age_label(t['age'])}{ech}{old}")
+            fi = fiabilite(t)
+            out.append(f"  {t['title']} [{t['status']}] — {age_label(t['age'])}{ech}{old}" + (f" · {fi}" if fi else ""))
             if t.get("nxt"):
                 out.append(f"      → {t['nxt'][:150]}")
         out.append("")
