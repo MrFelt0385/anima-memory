@@ -176,7 +176,10 @@ def register(ctx):
             return {
                 "context": "MÉMOIRE VIVANTE (paquet de réveil, injecté par anima-memory) — "
                            "lis-le avant de répondre ; si le paquet est muet sur la question : "
-                           "anima_mem action=verifier.\n" + packet
+                           "anima_mem action=verifier. Règle de réponse : abstiens-toi seulement si "
+                           "le paquet ne contient rien de pertinent ; s'il donne des dates et des "
+                           "faits, calcule, compare et déduis (durées, ordre, valeur la plus récente ; "
+                           "en cas de conflit, le fait le plus récent l'emporte).\n" + packet
             }
         # Tours suivants : mini-paquet seulement si le message touche un sujet connu.
         if not cfg_bool("inject_topic_on_mention", True):
@@ -195,7 +198,8 @@ def register(ctx):
                 return None  # pas deux tours de suite sur le même sujet
             mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 160)))
             logic.set_last_topic(sid, t["slug"])
-            return {"context": "MÉMOIRE (sujet touché, anima-memory) :\n" + mini}
+            return {"context": "MÉMOIRE (sujet touché, anima-memory) :\n" + mini +
+                      "\nRègle : abstiens-toi seulement si rien de pertinent ici ; sinon calcule/déduis à partir des dates (le fait le plus récent l'emporte)."}
         except Exception as e:
             logger.debug("anima-memory: mention indisponible : %s", e)
             return None

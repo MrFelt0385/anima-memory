@@ -1,5 +1,5 @@
 name: anima-memory
-version: "0.2.4"
+version: "0.2.5"
 manifest_version: 2
 api_version: 1
 description: "Mémoire vivante ANIMA pour Hermes : injecte le paquet de réveil `mem wake` au premier tour de chaque session et expose les commandes mem (wake, brief, verifier, absence, echeance, find, resume, touch, next, decide, hot, tiers) comme un outil structuré. La boucle retour : paquet muet → verifier → absence datée."

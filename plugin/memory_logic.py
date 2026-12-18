@@ -9,7 +9,7 @@ import math
 import re
 import threading
 
-STOP = {"fais", "faut", "veux", "veux", "peux", "dois", "sais", "vois", "viens", "mets", "prends", "donne", "parle", "dis", "dire", "allez", "voila", "voilà", "merci", "alors", "okii", "okay",
+STOP = {"voir", "vois", "voyons", "let", "go", "stp", "svp", "plait", "plaît", "check", "test", "tests","fais", "faut", "veux", "veux", "peux", "dois", "sais", "vois", "viens", "mets", "prends", "donne", "parle", "dis", "dire", "allez", "voila", "voilà", "merci", "alors", "okii", "okay",
     "dans", "pour", "avec", "quoi", "quel", "quelle", "quels", "quelles", "comment",
     "pourquoi", "est", "sont", "les", "des", "une", "aux", "par", "sur", "que", "qui",
     "fait", "faire", "cette", "tout", "tous", "toute", "toutes", "elle", "elles", "nous",

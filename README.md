@@ -33,6 +33,11 @@ No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
   `anima_mem action=source`) follows it to the original message in Hermes'
   `state.db` (read-only, one SQL lookup). The mini-packet adds a
   `Source d'origine` hint when the journal line has a reference.
+- **Answer policy (v0.2.5)** — the wake and mini-packet instructions now tell the
+  reader: abstain ONLY when the context holds nothing relevant; if it holds dates
+  and facts, compute, compare and deduce (latest dated fact wins). This fixes the
+  LongMemEval regression where "copy the exact fact, else No information" blocked
+  temporal arithmetic, preferences and knowledge updates.
 - **Affinity gate (v0.2.4)** — before lexical matching, the topic is "felt" with
   multilingual-e5-small embeddings (optional: if `sentence_transformers` is
   absent, lexical behaviour is unchanged). Measured on 11 paraphrases + 6
