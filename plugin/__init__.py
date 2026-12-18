@@ -37,13 +37,14 @@ ANIMA_MEM_SCHEMA = {
         "properties": {
             "action": {
                 "type": "string",
-                "enum": ["wake", "brief", "verifier", "absence", "echeance", "find",
+                "enum": ["wake", "brief", "verifier", "source", "absence", "echeance", "find",
                          "resume", "touch", "next", "decide", "hot", "tiers"],
             },
             "sujet": {"type": "string", "description": "Sujet (slug ou mots) pour resume/touch/next/decide/absence/echeance/verifier."},
             "question": {"type": "string", "description": "Question pour verifier / absence / find."},
             "text": {"type": "string", "description": "Texte de la note (touch), du prochain pas (next) ou de la décision (decide)."},
             "date": {"type": "string", "description": "Échéance AAAA-MM-JJ (ou « - » pour retirer)."},
+            "ref": {"type": "string", "description": "Référence source pour source/touch : « s:<session>/m:<id> », « s:<session> » ou un sujet."},
             "budget": {"type": "integer", "description": "Budget pour brief/wake (optionnel)."},
         },
         "required": ["action"],
@@ -97,7 +98,10 @@ def _call(mem, action: str, args: dict) -> str:
     if action == "brief":
         return mem.cmd_brief(budget=int(args.get("budget") or 1400))
     if action == "verifier":
-        return mem.cmd_verifier(args.get("question", ""), sujet=args.get("sujet", "") or "")
+        return mem.cmd_verifier(args.get("question", ""), sujet=args.get("sujet", ""))
+    if action == "source":
+        return mem.cmd_source(args.get("ref") or args.get("sujet") or args.get("question") or "",
+                              needle=args.get("text", ""))
     if action == "absence":
         return mem.cmd_absence(args.get("sujet", ""), args.get("question", ""))
     if action == "echeance":
@@ -209,7 +213,8 @@ def register(ctx):
             if not lines:
                 return None
             mem = _load_mem(ctx)
-            slug = logic.get_last_topic(kwargs.get("session_id") or "")
+            sid = kwargs.get("session_id") or ""
+            slug = logic.get_last_topic(sid)
             if not slug:
                 msg = kwargs.get("user_message") or ""
                 hits = logic.match_topics(mem, msg if isinstance(msg, str) else "", max_n=1) if msg else []
@@ -222,7 +227,7 @@ def register(ctx):
             for ln in lines:
                 if ln.lower()[:60] in full:
                     continue
-                mem.cmd_decide(slug, "Décision : " + ln)
+                mem.cmd_decide(slug, "Décision : " + ln + (f" [s:{sid}]" if sid else ""))
                 try:
                     with open(Path.home() / ".hermes-memory" / "autocapture.log", "a") as f:
                         f.write(f"{kwargs.get('turn_id', '')}\t{slug}\t{ln}\n")

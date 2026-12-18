@@ -28,8 +28,13 @@ No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
   Never confuse *not in the packet* with *not in my memory*.
 - **Time that speaks** — `mem echeance <topic> AAAA-MM-JJ`: once the date is
   past, wake/brief show `Alerte : … DÉPASSÉE, aucune trace de résolution`.
-- **Tool `anima_mem`** — 12 actions: `wake, brief, verifier, absence, echeance,
-  find, resume, touch, next, decide, hot, tiers`.
+- **Source pointer (v0.2.1)** — captured decisions and manual `mem touch --ref
+  s:<session>/m:<id>` carry a reference `[s:…]`; `mem source <topic|ref>` (or
+  `anima_mem action=source`) follows it to the original message in Hermes'
+  `state.db` (read-only, one SQL lookup). The mini-packet adds a
+  `Source d'origine` hint when the journal line has a reference.
+- **Tool `anima_mem`** — 13 actions: `wake, brief, verifier, source, absence,
+  echeance, find, resume, touch, next, decide, hot, tiers`.
 - Everything is **fail-open**: missing engine, broken topic → the turn goes on.
 
 ## Install
@@ -81,7 +86,8 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
 - Return loop: 4 questions answerable by the store but absent from the packet →
   **0/4** without the loop, **4/4** with (`verifier` → mini-packet; one solved by
   the dated absence + an explicit yes/no question).
-- Full harness on the author's machine: 51/51 PASS. Latencies: wake 5 ms,
+- Full harness on the author's machine: 56/56 PASS; portable `selftest.py` 15/15.
+  Latencies: wake 5 ms,
   brief 5.5 ms, verifier 11.5 ms, find 6.3 ms. Wake packet 344 tokens.
 - MEMORY.md migration: 3 887 → 421 characters (22 entries moved into topics).
 

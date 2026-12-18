@@ -27,6 +27,7 @@ Commandes :
                          répond (mini-paquet) ; sinon absence datée
   echeance <sujet> <date>  échéance (alerte au réveil une fois dépassée ; « - » retire)
   absence <sujet> "texte"  inscrit une absence datée (« vérifié, aucune trace »)
+  source <ref|sujet> [--texte "…"]  suivre une référence [s:…] jusqu'au message d'origine (state.db, lecture seule)
   new <sujet> --title X  créer un sujet
   tiers                  vue des 5 échelles
   sync                   reconstruire l'index JSON
@@ -446,7 +447,7 @@ def cmd_find(q: str) -> str:
     return "\n".join(out)
 
 
-def cmd_touch(q: str, note: str) -> str:
+def cmd_touch(q: str, note: str, ref: str = "") -> str:
     t = find_topic(q)
     if not t:
         return f"sujet introuvable : « {q} » (créez-le avec `mem new`)"
@@ -455,7 +456,8 @@ def cmd_touch(q: str, note: str) -> str:
     body = t["body"].rstrip()
     if "## Journal" not in body:
         body += "\n\n## Journal\n"
-    body += f"\n- {today()} — {note.strip()}"
+    suffix = f" [{(ref or '').strip()}]" if (ref or "").strip() else ""
+    body += f"\n- {today()} — {note.strip()}{suffix}"
     write_topic(t["path"], meta, body + "\n")
     return f"✓ {t['title']} : contact enregistré ({today()})"
 
@@ -613,6 +615,83 @@ def cmd_verifier(question: str, sujet: str = "", budget: int = 900) -> str:
         txt = txt[:budget].rsplit("\n", 1)[0]
     return (txt + "\n\n→ si ces lignes ne répondent pas : `mem absence <sujet> \"<question>\"` "
                   "(absent daté) ; sinon c'est le mini-paquet à lire.")
+
+
+def _state_db(default: str = "") -> str:
+    """state.db de Hermes (messages d'origine) : env, sinon profils."""
+    import glob as _glob
+    if default and os.path.exists(default):
+        return default
+    cands = [os.environ.get("HERMES_STATE_DB", "")]
+    cands += sorted(_glob.glob(os.path.join(HOME, ".hermes", "profiles", "*", "state.db")))
+    for c in cands:
+        if c and os.path.exists(c):
+            return c
+    return ""
+
+
+def _last_ref(t: dict):
+    """Dernière ligne du journal portant une référence [s:…] → (ref, aiguille)."""
+    for line in reversed((t.get("body") or "").splitlines()):
+        m = re.search(r"\[(s:[^\]\s]+)\]", line)
+        if m:
+            txt = re.sub(r"^- \d{4}-\d{2}-\d{2} — ", "", line.strip())
+            txt = re.sub(r"\s*\[s:[^\]\s]+\]", "", txt).strip()
+            return m.group(1), txt
+    return "", ""
+
+
+def cmd_source(arg: str, needle: str = "", db: str = "") -> str:
+    """Suivre une référence jusqu'au message d'origine (Hermes state.db, lecture seule).
+
+    arg = « s:<session>/m:<id> » · « m:<id> » · « s:<session> » · ou un sujet mem
+    (sa dernière ligne référencée sert d'aiguille)."""
+    import sqlite3
+    arg = (arg or "").strip()
+    ref = arg
+    if arg and ":" not in arg:
+        t = find_topic(arg)
+        if t:
+            ref, auto_needle = _last_ref(t)
+            needle = needle or auto_needle
+        else:
+            ref = ""
+    if not ref:
+        return f"aucune référence pour « {arg} » (les lignes captées portent [s:…])"
+    dbp = _state_db(db)
+    if not dbp:
+        return "state.db introuvable (HERMES_STATE_DB ?)"
+    mid = ""
+    m = re.search(r"/m:(\d+)", ref)
+    if m:
+        mid = m.group(1)
+    sess = ref[2:].split("/")[0] if ref.startswith("s:") else ""
+    try:
+        cx = sqlite3.connect(f"file:{dbp}?mode=ro", uri=True)
+        cx.row_factory = sqlite3.Row
+        if mid:
+            q, a = "SELECT id, session_id, role, content, timestamp FROM messages WHERE id = ?", [int(mid)]
+        elif sess and needle:
+            q = ("SELECT id, session_id, role, content, timestamp FROM messages "
+                 "WHERE session_id = ? AND role = 'assistant' AND content LIKE ? ORDER BY id DESC LIMIT 1")
+            a = [sess, "%" + needle[:48] + "%"]
+        elif sess:
+            q = ("SELECT id, session_id, role, content, timestamp FROM messages "
+                 "WHERE session_id = ? ORDER BY id DESC LIMIT 1")
+            a = [sess]
+        else:
+            return f"référence incomplète : {ref}"
+        row = cx.execute(q, a).fetchone()
+        cx.close()
+    except Exception as e:
+        return f"lecture state.db impossible : {type(e).__name__}: {e}"
+    if not row:
+        hint = f" (aiguille : « {needle[:40]}… »)" if needle else ""
+        return f"source introuvable pour {ref}{hint}"
+    import datetime as _dt
+    ts = _dt.datetime.fromtimestamp(row["timestamp"] or 0).strftime("%Y-%m-%d %H:%M")
+    body = re.sub(r"\s+", " ", row["content"] or "").strip()[:600]
+    return f"SOURCE — s:{row['session_id']} · m:{row['id']} · {ts} · {row['role']}\n{body}"
 
 
 def cmd_sync() -> str:
@@ -824,7 +903,7 @@ def main(argv: list) -> int:
 
     args = [a for a in rest if not a.startswith("--")]
     # retirer les valeurs des flags des positionnels
-    for f in ("--budget", "--days", "--title", "--tags", "--sujet"):
+    for f in ("--budget", "--days", "--title", "--tags", "--sujet", "--ref", "--texte"):
         v = flag(f, None)
         if v is not None and v in args:
             args.remove(v)
@@ -846,7 +925,9 @@ def main(argv: list) -> int:
     elif cmd == "absence":
         out = cmd_absence(args[0], " ".join(args[1:])) if len(args) >= 2 else "usage : absence <sujet> \"<question vérifiée>\""
     elif cmd == "touch":
-        out = cmd_touch(args[0], " ".join(args[1:])) if len(args) >= 2 else "usage : touch <sujet> \"note\""
+        out = cmd_touch(args[0], " ".join(args[1:]), ref=flag("--ref", "")) if len(args) >= 2 else "usage : touch <sujet> \"note\" [--ref s:…/m:…]"
+    elif cmd == "source":
+        out = cmd_source(" ".join(args), needle=flag("--texte", "")) if args else __doc__
     elif cmd == "next":
         out = cmd_next(args[0], " ".join(args[1:])) if len(args) >= 2 else "usage : next <sujet> \"action\""
     elif cmd == "decide":

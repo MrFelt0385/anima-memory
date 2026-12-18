@@ -59,6 +59,17 @@ def main():
     check("absence recorded", "Absent de la mémoire" in a and "## Absences" in raw)
     m.cmd_absence("demo-projet", "xyzzyquant blabla")
     check("absence deduplicated", raw.count("xyzzyquant") == (td / "topics" / "demo-projet.md").read_text().count("xyzzyquant"))
+    import sqlite3
+    sdb = td / "state.db"
+    cx = sqlite3.connect(sdb)
+    cx.execute("CREATE TABLE messages(id INTEGER PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, timestamp REAL)")
+    cx.execute("INSERT INTO messages VALUES(7,'sess-demo','assistant','Décision : le déploiement reste au 15 janvier. (phrase d''origine)',1797626000)")
+    cx.commit(); cx.close()
+    os.environ["HERMES_STATE_DB"] = str(sdb)
+    m.cmd_touch("demo-projet", "Décision : le déploiement reste au 15 janvier.", ref="s:sess-demo")
+    check("touch --ref → [s:…]", "[s:sess-demo]" in (td / "topics" / "demo-projet.md").read_text())
+    out = m.cmd_source("demo-projet")
+    check("source → message d'origine (state.db)", out.startswith("SOURCE") and "m:7" in out and "phrase d'origine" in out)
 
     pl = load(PLUGIN, "anima_plugin_selftest")
 
