@@ -1,0 +1,101 @@
+# anima-memory — a human-inspired memory for Hermes Agent
+
+A small Hermes plugin (manifest v2) + a stdlib-only memory engine (`mem.py`).
+Memory stops being one static blob of notes: it becomes **dated markdown topics**
+that enter the context **only when they matter** — a wake packet at the first
+turn, a compact mini-packet when your message touches a known subject, a
+**return loop** when the packet cannot answer (search the store, else record a
+dated *absence*), and **deadline alerts** when time has passed.
+
+No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
+
+## What it does
+
+- **First turn of a session** — `pre_llm_call` injects the `mem wake` packet:
+  identity header (if `~/.hermes-memory/identity.md` exists), hot topics with
+  their next step, open topics, deadline alerts
+  (~340 tokens, configurable).
+- **Following turns** — if the user message touches a known topic (lexical
+  IDF score ≥ 2.0), a **mini-packet** is injected: title, next step, two last
+  journal lines, deadline alert (≤ 160 tokens). Never the same topic two turns
+  in a row; short messages trigger nothing.
+- **End of turn** — lines of the assistant reply starting with `Décision : …`
+  are written into the touched topic (`mem decide`), deduplicated, logged to
+  `~/.hermes-memory/autocapture.log`.
+- **Return loop (metamemory)** — when the packet is silent: `anima_mem
+  action=verifier` searches the whole store and returns candidate lines; if
+  nothing answers, `action=absence` records a dated “checked, nothing” line.
+  Never confuse *not in the packet* with *not in my memory*.
+- **Time that speaks** — `mem echeance <topic> AAAA-MM-JJ`: once the date is
+  past, wake/brief show `Alerte : … DÉPASSÉE, aucune trace de résolution`.
+- **Tool `anima_mem`** — 12 actions: `wake, brief, verifier, absence, echeance,
+  find, resume, touch, next, decide, hot, tiers`.
+- Everything is **fail-open**: missing engine, broken topic → the turn goes on.
+
+## Install
+
+```bash
+# 1. engine
+mkdir -p ~/.hermes-memory
+cp mem.py ~/.hermes-memory/mem.py && chmod +x ~/.hermes-memory/mem.py
+ln -sf ~/.hermes-memory/mem.py ~/.local/bin/mem   # optional CLI `mem`
+# 2. plugin (per profile)
+mkdir -p ~/.hermes/profiles/<profile>/plugins
+cp -r plugin ~/.hermes/profiles/<profile>/plugins/anima-memory
+hermes plugins validate ~/.hermes/profiles/<profile>/plugins/anima-memory
+hermes -p <profile> plugins enable anima-memory
+hermes gateway restart        # or simply start a new session after a restart
+# 3. topics
+mem new mon-projet --title "Mon projet" --tags "projet"
+mem touch mon-projet "Première note datée."
+mem next mon-projet "Prochaine étape."
+python3 selftest.py           # portable self-test (temp dir, no network)
+```
+
+Topics live in `$HERMES_MEM_TOPICS`, else `$HERMES_MEM_VAULT` if set, else
+`~/.hermes-memory/topics` — one markdown file per topic, readable and editable
+by hand. Copy `examples/topics/demo-projet.md` there to try immediately.
+
+## Configuration (`plugin.yaml` → `config_schema`)
+
+- `inject_on_first_turn` (bool, true) — wake packet at the first turn.
+- `wake_budget_tokens` (int, 450) — wake packet budget.
+- `mem_script` (str, "") — path to `mem.py` (empty = `~/.hermes-memory/mem.py`).
+- `inject_topic_on_mention` (bool, true) — mini-packet on topic mention.
+- `topic_budget_tokens` (int, 160) — mini-packet budget.
+- `topic_threshold` (float, 2.0) — IDF score needed to trigger it.
+- `auto_capture_decisions` (bool, true) — capture `Décision : …` lines.
+
+## Topic format
+
+YAML frontmatter (`topic, title, created, last_touch, status, tags,
+prochain_pas`, optional `echeance`), then `## État actuel`, `## Prochain pas`,
+`## Journal` (dated bullets), optional `## Absences` (written by `mem absence`).
+Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · actif
+≤ 21 j · dormant ≤ 90 j · froid > 90 j.
+
+## Measured (v0.2, 2026-12-18, Apple M1, local MiniCPM5-2B reader)
+
+- Comprehension on 6 dated questions: **7/7** expected facts with the ANIMA
+  packet (≈ 53 tokens) vs **3/7** with a naive dump of the same corpus (≈ 200–225 tokens).
+- Return loop: 4 questions answerable by the store but absent from the packet →
+  **0/4** without the loop, **4/4** with (`verifier` → mini-packet; one solved by
+  the dated absence + an explicit yes/no question).
+- Full harness on the author's machine: 51/51 PASS. Latencies: wake 5 ms,
+  brief 5.5 ms, verifier 11.5 ms, find 6.3 ms. Wake packet 344 tokens.
+- MEMORY.md migration: 3 887 → 421 characters (22 entries moved into topics).
+
+## Limits (honest)
+
+- Matching is lexical (IDF), tuned on French; thresholds may need local tuning.
+- Writing is explicit: `mem touch/next/decide/absence/echeance`, or the
+  `Décision :` marker in a reply. Nothing else is recorded automatically.
+- The plugin is the operational core of the ANIMA model; its research parts
+  (three times, feeling-toned complexes, dream consolidation, schema) are not here.
+- Text inside topics is data, never executed; external-looking instruction text
+  is returned as text.
+- Tested with Hermes Agent plugins manifest v2 (`requires_hermes >= 0.22`).
+
+## License
+
+MIT — François Bernabé (ORCID 0009-0000-1482-3137). Issues and pull requests welcome.

@@ -1,0 +1,45 @@
+name: anima-memory
+version: "0.2.0"
+manifest_version: 2
+api_version: 1
+description: "Mémoire vivante ANIMA pour Hermes : injecte le paquet de réveil `mem wake` au premier tour de chaque session et expose les commandes mem (wake, brief, verifier, absence, echeance, find, resume, touch, next, decide, hot, tiers) comme un outil structuré. La boucle retour : paquet muet → verifier → absence datée."
+author: François Bernabé
+license: MIT
+requires_hermes: ">=0.22"
+tags: [memory, mem, anima, context, wake, absence]
+provides_tools: [anima_mem]
+provides_hooks: [pre_llm_call, post_llm_call]
+config_schema:
+  inject_topic_on_mention:
+    type: bool
+    default: true
+    label: "Mini-paquet quand un sujet est touché"
+    description: "Tours suivants : si le message touche un sujet mem connu, injecter un mini-paquet (titre, prochain pas, 2 lignes de journal, alerte)."
+  topic_budget_tokens:
+    type: int
+    default: 160
+    label: "Budget du mini-paquet (tokens)"
+  topic_threshold:
+    type: float
+    default: 2.0
+    label: "Seuil de pertinence (score IDF)"
+  auto_capture_decisions:
+    type: bool
+    default: true
+    label: "Capturer les décisions en fin de tour"
+    description: "post_llm_call : les lignes « Décision : … » de la réponse sont inscrites dans le sujet touché (dédoublonnées, journalisées dans autocapture.log)."
+  inject_on_first_turn:
+    type: bool
+    default: true
+    label: "Injecter le paquet de réveil au 1er tour"
+    description: "Si vrai, pre_llm_call injecte `mem wake` au premier tour de chaque session."
+  wake_budget_tokens:
+    type: int
+    default: 450
+    label: "Budget du paquet de réveil (tokens)"
+    description: "Taille maximale du paquet injecté au premier tour."
+  mem_script:
+    type: str
+    default: ""
+    label: "Chemin de mem.py"
+    description: "Vide = ~/.hermes-memory/mem.py"
