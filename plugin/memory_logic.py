@@ -182,6 +182,31 @@ def ecarte(body: str, journal=None) -> str:
     return ""
 
 
+
+def obs_format(l: str, today=None) -> str:
+    """Format « observation » de la mémoire vivante (v16/v18) : date du fait + priorité 🔴🟡🟢
+    (issue de la saillance) + âge relatif [J-N] par rapport à aujourd'hui (modèle à trois dates)."""
+    import datetime as _d
+    try:
+        today = today or _d.date.today()
+        m = re.match(r"^-?\s*(\d{4})-(\d{2})-(\d{2})\s*[—–-]?\s*(.*)$", l.strip())
+        if not m:
+            return l.strip()
+        d = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+        try:
+            days = (today - _d.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))).days
+        except Exception:
+            days = None
+        try:
+            sal = float(emotion_label(l).get("saillance", 0.3))
+        except Exception:
+            sal = 0.3
+        emoji = "🔴" if sal >= 0.7 else ("🟡" if sal >= 0.4 else "🟢")
+        tail = f" [J-{days}]" if days is not None else ""
+        return f"- {d} {emoji} {m.group(4).strip()}{tail}"
+    except Exception:
+        return l.strip()
+
 def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -> str:
     """Compact per-turn context for one topic (bounded, never the whole body).
 
@@ -209,8 +234,8 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -
             # lignes à pic — ex. « V0a REFUSÉE » — au lieu de l'état courant), cf. note §19.
         # sans requête : les deux dernières aussi
     for i in sel_idx:
-        l = journal[i]
-        lignes.append(l[:320 if emo[i] >= 0.7 else 200])
+        l = obs_format(journal[i])
+        lignes.append(l[:330 if emo[i] >= 0.7 else 220])
     ec = ecarte(t.get("body") or "")
     if ec and ec not in "\n".join(lignes):
         lignes.append("Écarté (à ne pas refaire) : " + ec[:150])
@@ -227,6 +252,18 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -
         lignes.append(f"Source d'origine : mem source {t['slug']}")
     if float(t.get("fraicheur") or t.get("age") or 0) > 30:
         lignes.append("⚠ état ancien : à revérifier avant d'affirmer (mem source ou mem verifier)")
+    fr = float(t.get("fraicheur") or t.get("age") or 0)
+    if 14 < fr <= 30:
+        lignes.append(f"⏳ TTL état : dernier fait daté de {int(fr)} j — confirmer avant d'agir (viveka)")
+    if query and journal:
+        try:
+            qw2 = {w for w in re.findall(r"\w+", query.lower()) if len(w) >= 4}
+            hits = [len(qw2 & set(re.findall(r"\w+", journal[i].lower()))) for i in range(len(journal))]
+            head = set(words((t.get("title") or "") + " " + (t.get("nxt") or "")))
+            if qw2 and max(hits or [0]) <= 1 and not (qw2 & head):
+                lignes.append("⚠ Confiance faible : peu de recouvrement avec ce sujet — ne pas affirmer")
+        except Exception:
+            pass
     txt = "\n".join(lignes)
     if len(txt) > maxc:
         txt = txt[:maxc].rsplit("\n", 1)[0]
