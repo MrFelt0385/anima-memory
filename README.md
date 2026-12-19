@@ -150,6 +150,33 @@ bi-factor** — compress the history into dated observations (🔴🟡🟢) and 
 lines (v16), plus lossless compaction with a three-date model (v18). Full table and
 method: [BENCHMARKS.md](BENCHMARKS.md).
 
+## Why ANIMA — advantages vs other memory systems (2026-12-19)
+
+- **Fewer tokens, every turn.** `MEMORY.md` stays at ~420 chars (10 %) instead of its
+  4,000-char cap: the fixed memory block drops from ~1,500 to ~600 tokens per request
+  (-60 %). Wake packet = 327 tokens once per session, mini-packet <= 160 tokens.
+  A 20-turn session: ~30,000 -> ~13,200 memory tokens (-56 %).
+- **More long-term memory reachable.** 11 dated topics (~114,000 chars, ~28,500 tokens)
+  available on demand vs 4,000 capped chars before (x28), with no cap left — a new
+  journal line never overwrites anything. Old lines are consolidated off-line
+  (`consolider.py`) and the original detail is archived.
+- **A living memory, not a dead index.** Heat follows real use (utility loop), dated
+  absences (`verifier`), deadline alerts, `ecarte` ("neti neti": what was rejected is
+  visible so it is not retried), salience emoji 🔴🟡🟢, `constellation` (an anchor wakes
+  the topic's core line), TTL on stale state, low-confidence flag.
+- **Observational format + bi-factor.** Journal lines are served as dated observations
+  with a priority emoji and relative age `[J-N]`, plus the 6 most relevant raw lines:
+  whole picture + exact detail — the reason LongMemEval went 0.580 -> 0.730.
+- **Zero dependencies, local, private.** Python stdlib only; no embeddings, no LLM call
+  at wake, no cloud server; memory is plain markdown in your Obsidian vault (file over
+  app) — you can read it, edit it, version it with git.
+- **Traceable.** Provenance `[s:...]`, contradictions kept rather than overwritten,
+  archives never deleted.
+- **Benchmarks.** LongMemEval oracle 500: **0.730** (above Zep 71.2 %, GPT-4o
+  full-context 60.6 %, Mem0 v1 49 %); LoCoMo 1986: **0.267 F1**.
+- **LLM-Wiki structure (Karpathy).** `SCHEMA.md` (the librarian's contract), `lint.py`
+  (stale / orphan / overdue checks), index + log + consolidation.
+
 ## Limits (honest)
 
 - Matching is lexical (IDF), tuned on French; thresholds may need local tuning.
