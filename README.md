@@ -11,6 +11,8 @@ No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
 
 ## What it does
 
+*v0.2.6* adds `emotion_label`, `constellation`, the utility loop (`response_uses_topic` -> `mem.record_recall`), the query-based mini-packet, the crc32 cache, the emotional-charge heat bonus and the `ecarte` (neti neti) line.
+
 - **First turn of a session** — `pre_llm_call` injects the `mem wake` packet:
   identity header (if `~/.hermes-memory/identity.md` exists), hot topics with
   their next step, open topics, deadline alerts
@@ -114,6 +116,31 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
   Latencies: wake 5 ms,
   brief 5.5 ms, verifier 11.5 ms, find 6.3 ms. Wake packet 344 tokens.
 - MEMORY.md migration: 3 887 → 421 characters (22 entries moved into topics).
+
+## What it brings in use (measured, 2026-12-19)
+
+- **Less context spent, every turn.** Before: `MEMORY.md` filled to its 4,000-char
+  cap (98 %) + `USER.md` = ~6,000 chars (~1,500 tokens) injected in *every*
+  request, and a hard ceiling — you had to delete to add. After: `MEMORY.md` is
+  420 chars (~105 tokens) of pointers + `USER.md` (~500 tokens) -> **~600 tokens
+  fixed per request, about -60 %**, plus the **327-token wake packet once per
+  session** and a **<=160-token mini-packet** when a subject is mentioned.
+  A 20-turn session drops from ~30,000 to ~13,200 memory tokens (~-56 %).
+- **28x more memory reachable.** The 11 dated topics of the store weigh
+  113,857 chars (~28,500 tokens) available on demand, against 4,000 capped chars
+  before — with no cap left: a new journal line never overwrites anything.
+- **Memory that wakes on its own** — right topic at the right turn (anchor ->
+  topic, `constellation` adds the most charged line), a return loop
+  (`verifier` / `absence`), deadline alerts, `ecarte` ("Neti neti": the wake
+  packet carries the last rejected/failed line so it is not re-tried), a heat
+  score that follows real use (utility loop) and an emotion label (valence,
+  arousal, stake, salience).
+- **Public benchmarks (deepseek reader, oracle setting).** LongMemEval oracle
+  500 questions: **0.520 -> 0.554** (v7; above Mem0 v1 49 %, below GPT-4o
+  full-context 60.6 %, Zep 71.2 %, Mastra 84.2 %); LoCoMo 1986 questions:
+  **F1 0.209 -> 0.247**. Gains from BM25, dates+time, iterative query expansion,
+  user-assertions-authoritative and most-recent-wins.
+- **Costs:** wake ~46 ms, lexical only (no embedding, no LLM call at wake).
 
 ## Limits (honest)
 

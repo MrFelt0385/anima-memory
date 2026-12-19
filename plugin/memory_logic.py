@@ -171,6 +171,17 @@ def constellation(mem, text: str):
     return out
 
 
+def ecarte(body: str, journal=None) -> str:
+    """Neti neti : renvoie la derniere ligne du journal qui dit ce qui a ete ecarte / refuse
+    (rejet, refus, non retenu, negatif, abandon) — pour que le reveil n'y revienne pas."""
+    rx = re.compile(r"(REFUS[EÉ]E|rejet[ée]?e?\b|écart[éee]\b|non retenu|N[EÉ]GATIF|abandonn|échou|echou)", re.I)
+    lines = journal if journal is not None else [l.strip() for l in (body or "").splitlines() if l.strip().startswith("- 20")]
+    for l in reversed(lines):
+        if rx.search(l):
+            return l
+    return ""
+
+
 def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -> str:
     """Compact per-turn context for one topic (bounded, never the whole body).
 
@@ -200,6 +211,9 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -
     for i in sel_idx:
         l = journal[i]
         lignes.append(l[:320 if emo[i] >= 0.7 else 200])
+    ec = ecarte(t.get("body") or "")
+    if ec and ec not in "\n".join(lignes):
+        lignes.append("Écarté (à ne pas refaire) : " + ec[:150])
     e = t.get("echeance") or ""
     try:
         if e and mem.age_days(e) > 0:
