@@ -79,7 +79,8 @@ def affinite(mem, text: str):
         ts = mem.load_all()
         if not ts:
             return None
-        key = tuple((t["slug"], t.get("last_touch") or "", len(t.get("body") or "")) for t in ts)
+        import zlib
+        key = tuple((t["slug"], t.get("last_touch") or "", zlib.crc32((t.get("body") or "").encode("utf-8"))) for t in ts)
         if _EMB.get("key") != key:
             st = _EMB.get("model")
             if st is None:
@@ -119,8 +120,62 @@ def match_topics_gated(mem, text: str, max_n: int = 3):
     return []
 
 
-def topic_mini_packet(mem, t: dict, budget_tokens: int = 160) -> str:
-    """Compact per-turn context for one topic (bounded, never the whole body)."""
+_EMO_POS = {"merci", "parfait", "super", "bien", "réussi", "reussie", "gagné", "gagne", "validé", "valide",
+            "bravo", "content", "fière", "fier", "excellent", "avance", "progrès", "progres", "succès", "succes",
+            "résolu", "resolu", "conforme", "juste", "génial", "genial"}
+_EMO_NEG = {"faux", "erreur", "échec", "echec", "raté", "rate", "perdu", "perte", "non", "contredit", "bug",
+            "cassé", "casse", "panne", "grave", "danger", "problème", "probleme", "blocage", "bloqué", "bloque",
+            "refus", "refusé", "refuse", "urgence", "urgent", "urgente", "oublie", "oublié", "oublie"}
+_EMO_URG = {"urgent", "urgente", "maintenant", "vite", "immédiatement", "immediatement", "deadline", "échéance",
+            "echeance", "aujourd'hui", "ce soir", "dernier"}
+_EMO_STAKE = {"€", "euro", "euros", "santé", "sante", "médecin", "medecin", "juge", "tribunal", "avocat",
+              "impôt", "impot", "amende", "contrat", "signer", "paie", "salaire", "investir", "retraite"}
+
+
+def emotion_label(text: str) -> dict:
+    """Vecteur émotion synthétique d'une ligne : valence (-1..1), éveil (0..1), enjeu (0..1), saillance (0..1).
+    Heuristique : lexique + ponctuation + montants + vocabulaire d'échéance. Aucun modèle."""
+    t = (text or "").lower()
+    ws = set(re.findall(r"[a-zà-ÿ]+", t))
+    pos = len(ws & _EMO_POS); neg = len(ws & _EMO_NEG)
+    valence = round(max(-1.0, min(1.0, (pos - neg) / 2.0)), 2)
+    letters = sum(c.isalpha() for c in text)
+    caps = sum(c.isupper() for c in text) / max(1, letters)
+    marks = min(3, len(re.findall(r"[!?]", text)))
+    urgent = len(ws & _EMO_URG)
+    arousal = round(min(1.0, 0.15 * marks + 0.7 * caps + 0.2 * min(2, urgent) + (0.15 if len(text) > 300 else 0)), 2)
+    stake = round(min(1.0, 0.2 * len(ws & _EMO_STAKE) + (0.4 if re.search(r"\d+\s?(€|euros?|k€)", t) else 0)
+                      + (0.3 if re.search(r"\b(\d{4}-\d{2}-\d{2})\b", t) else 0)), 2)
+    surprise = 0.5 if re.search(r"contredit|contraire|alors que|mais", t) else 0.0
+    salience = round(min(1.0, max(abs(valence), 0.5 * arousal + 0.3 * stake + 0.2 * surprise)), 2)
+    return {"valence": valence, "eveil": arousal, "enjeu": stake, "surprise": surprise, "saillance": salience}
+
+
+def constellation(mem, text: str):
+    """Complexe constellé (Jung) : un indice — une ancre du sujet, ou un mot d'une de ses lignes à forte
+    charge — suffit à activer le sujet. Retourne [(sujet, ligne_cœur, charge, indice)] ; la ligne_cœur
+    est la ligne de journal la plus chargée (emotion_label)."""
+    tl = (text or "").lower()
+    if len(tl.strip()) < 4:
+        return []
+    out = []
+    for t in mem.load_all():
+        anc = [str(a).lower() for a in (t.get("ancres") or []) if len(str(a)) >= 4]
+        hit = next((a for a in anc if a in tl), "")
+        if hit:
+            j = [l.strip() for l in (t.get("body") or "").splitlines() if l.strip().startswith("- 20")]
+            if j:
+                e = {l: emotion_label(l)["saillance"] for l in j}
+                best = max(j, key=lambda l: e[l])
+                out.append((t, best, e[best], hit))
+    return out
+
+
+def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -> str:
+    """Compact per-turn context for one topic (bounded, never the whole body).
+
+    Si `query` est fourni : les deux lignes de journal les plus en rapport avec la
+    question sont servies (même nombre, même budget) au lieu des deux dernières."""
     maxc = int(budget_tokens * 3.2)
     age = mem.age_label(t["age"]) if hasattr(mem, "age_label") else f"{int(t.get('age', 0))} j"
     lignes = [f"[{t['addr']}] {t['title']} ({t.get('tier', '')}, il y a {age})"]
@@ -128,8 +183,23 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160) -> str:
     if nxt:
         lignes.append(f"Prochain pas : {nxt[:140]}")
     journal = [l.strip() for l in (t.get("body") or "").splitlines() if l.strip().startswith("- 20")]
-    for l in journal[-2:]:
-        lignes.append(l[:200])
+    emo = [emotion_label(l)["saillance"] for l in journal]
+    sel_idx = list(range(len(journal)))[-2:]
+    if query and journal:
+        qw = {w for w in re.findall(r"\w+", query.lower()) if len(w) >= 4}
+        if qw:
+            def _hit(i):
+                return len(qw & set(re.findall(r"\w+", journal[i].lower())))
+            scored = sorted(range(len(journal)), key=lambda i: (-_hit(i), -emo[i], -i))
+            keep = [i for i in scored[:2] if _hit(i) > 0]
+            if keep:
+                sel_idx = sorted(keep)
+            # aucun mot en commun : on reste sur les deux dernières (l'émotion seule ramenait de vieilles
+            # lignes à pic — ex. « V0a REFUSÉE » — au lieu de l'état courant), cf. note §19.
+        # sans requête : les deux dernières aussi
+    for i in sel_idx:
+        l = journal[i]
+        lignes.append(l[:320 if emo[i] >= 0.7 else 200])
     e = t.get("echeance") or ""
     try:
         if e and mem.age_days(e) > 0:
@@ -147,6 +217,17 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160) -> str:
     if len(txt) > maxc:
         txt = txt[:maxc].rsplit("\n", 1)[0]
     return txt
+
+
+def response_uses_topic(resp: str, t: dict) -> bool:
+    """Boucle d'utilité : la réponse s'appuie-t-elle visiblement sur le sujet ?
+    (≥ 2 mots significatifs communs avec le titre + le prochain pas + les 2 dernières lignes de journal)."""
+    ws = set(words(resp))
+    if not ws:
+        return False
+    j = [l for l in (t.get("body") or "").splitlines() if l.strip().startswith("- 20")]
+    txt = " ".join([(t.get("title") or ""), (t.get("nxt") or "")] + j[-2:])
+    return len(ws & set(words(txt))) >= 2
 
 
 def decision_lines(text: str, max_n: int = 2) -> list[str]:

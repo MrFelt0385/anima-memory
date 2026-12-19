@@ -104,6 +104,29 @@ def age_label(a: float) -> str:
     return f"il y a {a/365.25:.1f} an(s)"
 
 
+def _charge(body: str) -> float:
+    """Charge émotionnelle max d'un sujet (0..1) : même esprit que emotion_label du plugin
+    (lexique ±, majuscules, montants, échéance, ponctuation). Module la chaleur x(1+0,3·charge)."""
+    import re as _re
+    best = 0.0
+    pos = {"merci","parfait","super","bien","réussi","gagné","validé","bravo","content","excellent","succès","résolu","juste"}
+    neg = {"faux","erreur","échec","raté","perdu","non","contredit","bug","cassé","panne","grave","danger","problème","blocage","refusée","refusé"}
+    urg = {"urgent","maintenant","vite","immédiatement","deadline","échéance","aujourd'hui"}
+    stake = {"€","euros","santé","médecin","juge","tribunal","avocat","impôt","amende","contrat","salaire","retraite"}
+    for l in (body or "").splitlines():
+        l = l.strip()
+        if not l.startswith("- 20"): continue
+        t = l.lower(); ws = set(_re.findall(r"[a-zà-ÿ]+", t))
+        val = min(1.0, (len(ws & pos) + len(ws & neg)) / 2.0)
+        letters = sum(c.isalpha() for c in l) or 1
+        caps = sum(c.isupper() for c in l) / letters
+        marks = min(3, len(_re.findall(r"[!?]", l)))
+        ev = min(1.0, 0.15 * marks + 0.7 * caps + 0.2 * min(2, len(ws & urg)))
+        en = min(1.0, 0.2 * len(ws & stake) + (0.4 if _re.search(r"\d+\s?(€|euros?|k€)", t) else 0))
+        best = max(best, min(1.0, max(val, 0.5 * ev + 0.3 * en)))
+    return round(best, 2)
+
+
 def heat_of(last_touch: str, touches: int = 1, recalls: int = 0, last_recall: str | None = None,
             gaps: list | None = None) -> float:
     """Chaleur = force de la trace × décroissance exponentielle (demi-vie 7 j).
@@ -249,7 +272,7 @@ def load_all() -> list:
             t["gaps"] = rec.get("gaps") or []
             t["age"] = age_days(lt)
             t["tier"] = tier_of(lt, t["last_recall"] or None)
-            t["heat"] = heat_of(lt, t["touches"], t["recalls"], t["last_recall"] or None, t["gaps"])
+            t["heat"] = round(heat_of(lt, t["touches"], t["recalls"], t["last_recall"] or None, t["gaps"]) * (1 + 0.3 * _charge(t.get("body") or "")), 3)
             strong = max([x for x in (lt, t["last_recall"] or "") if x])
             t["fraicheur"] = age_days(strong)
             t["title"] = t["meta"].get("title") or t["slug"]

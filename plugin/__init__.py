@@ -195,8 +195,14 @@ def register(ctx):
             t = hits[0][1]
             sid = kwargs.get("session_id") or ""
             if logic.get_last_topic(sid) == t["slug"]:
-                return None  # pas deux tours de suite sur le même sujet
-            mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 160)))
+                return None  # pas deux tours de suite sur le même sujet (épreuve I3)
+            mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 160)), query=msg)
+            try:  # complexe constellé (Jung) : l'indice (ancre) active la ligne cœur du sujet
+                cons = logic.constellation(mem, msg)
+                if cons and cons[0][0].get("slug") == t["slug"] and cons[0][1] not in mini:
+                    mini += f"\nComplexe constellé (indice « {cons[0][3]} », charge {cons[0][2]}) : {cons[0][1][:220]}"
+            except Exception:
+                pass
             logic.set_last_topic(sid, t["slug"])
             return {"context": "MÉMOIRE (sujet touché, anima-memory) :\n" + mini +
                       "\nRègle : abstiens-toi seulement si rien de pertinent ici ; sinon calcule/déduis à partir des dates (le fait le plus récent l'emporte)."}
@@ -239,6 +245,19 @@ def register(ctx):
                     pass
         except Exception as e:
             logger.debug("anima-memory: capture indisponible : %s", e)
+        # Boucle d'utilité : un sujet injecté ce tour que la réponse s'approprie -> le rappel compte.
+        try:
+            if cfg_bool("auto_recall_use", True):
+                logic = _logic()
+                sid = kwargs.get("session_id") or ""
+                slug = logic.get_last_topic(sid)
+                if slug:
+                    mem = _load_mem(ctx)
+                    t = mem.find_topic(slug)
+                    if t and logic.response_uses_topic(resp, t):
+                        mem.record_recall(slug)
+        except Exception as e:
+            logger.debug("anima-memory: utilité indisponible : %s", e)
         return None
 
     def anima_mem(args, **kw):
