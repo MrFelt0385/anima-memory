@@ -142,6 +142,14 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
   user-assertions-authoritative and most-recent-wins.
 - **Costs:** wake ~46 ms, lexical only (no embedding, no LLM call at wake).
 
+## Benchmarks (2026-12-19)
+
+LongMemEval oracle 500 (official judge, deepseek-v4.1-flash): **0.520 (v4) -> 0.730 (v16)**;
+LoCoMo full 1986 (F1): **0.209 -> 0.267 (v18)**. The winning idea: **observational memory
+bi-factor** — compress the history into dated observations (🔴🟡🟢) and add the top BM25
+lines (v16), plus lossless compaction with a three-date model (v18). Full table and
+method: [BENCHMARKS.md](BENCHMARKS.md).
+
 ## Limits (honest)
 
 - Matching is lexical (IDF), tuned on French; thresholds may need local tuning.
