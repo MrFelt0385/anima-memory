@@ -97,6 +97,11 @@ by hand. Copy `examples/topics/demo-projet.md` there to try immediately.
 - `topic_threshold` (float, 2.0) — IDF score needed to trigger it.
 - `auto_capture_decisions` (bool, true) — capture `Décision : …` lines.
 
+## Integrity tools
+
+- `chain.py` — tamper-evident hash chain of memory writes (`chain.jsonl`, sha256(prev|kind|payload|ts)); `verify` reports any silent rewrite.
+- `gen.py` — memory generations: `snapshot` hashes every topic, `verify` lists drift, `rollback` restores a topic bit-exact (sha256 checked).
+
 ## Topic format
 
 YAML frontmatter (`topic, title, created, last_touch, status, tags,

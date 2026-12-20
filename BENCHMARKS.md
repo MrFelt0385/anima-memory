@@ -27,6 +27,7 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v21 | 0.704 | + influence selection (LLM picks up to 40 obs lines) — rejected, both benches down |
 | v22 | 0.722 | + bi-temporal observer prompt (mark superseded facts) — rejected |
 | v23 | 0.640 | + ecart/abstention rule in reader (never guess; say you don't know) — rejected hard (preference 0.83 -> 0.40) |
+| v24 | 0.726 | + contradiction-only abstention rule (never say I don't know unless premise contradicted) — rejected (LoCoMo 0.247) |
 
 Best LongMemEval: **v19 — 0.734 (367/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
@@ -34,7 +35,7 @@ Best LongMemEval: **v19 — 0.734 (367/500)**
 ## LoCoMo 1986 — global F1
 
 v4 0.209 · v5 0.214 · v6 0.237 · **v7 0.247** · v8 0.239 · v11 0.240 · v12 0.243 · v13 0.244 · v14 0.242 ·
-v15 0.218 · v16 0.264 · v17 0.252 · **v18 0.267** · v19 0.263 · **v20 0.267** (tied best) · v21 0.258 · v22 0.260 · v23 0.243
+v15 0.218 · v16 0.264 · v17 0.252 · **v18 0.267** · v19 0.263 · **v20 0.267** (tied best) · v21 0.258 · v22 0.260 · v23 0.243 · v24 0.247
 
 Best LoCoMo: **v18 / v20 — 0.267** (v18: cat1 .262 · cat2 .248 · cat3 .136 · cat4 .332 · cat5 .191).
 
@@ -54,6 +55,8 @@ Best LoCoMo: **v18 / v20 — 0.267** (v18: cat1 .262 · cat2 .248 · cat3 .136 �
 - **Changing what goes into the observations hurts too**: bi-temporal marks (v22, 0.722/0.260) and
   the ecart/abstention rule (v23, 0.640/0.243 — the reader starts saying 'I don't know').
   v19 (0.734 / 0.267) stays the high-water mark.
+- **v24** (abstention restricted to explicit contradiction): 0.726 / 0.247 — the drop of v23 is
+  recovered (0.640 -> 0.726) but the clause still costs on LoCoMo: leave the reader prompt alone.
 
 ## Public references (as of 2026-12)
 
