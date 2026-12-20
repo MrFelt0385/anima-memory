@@ -38,6 +38,7 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v32 | 0.836 | v29 + **bass line** (first sentence of every session) — no gain on LME (multi .73, pref .83), **LoCoMo 0.273 tied best** — rejected |
 | v33 | 0.826 | v29 **without the 6 BM25 echo lines** — rejected: echoes matter (LME -0.024, LoCoMo **0.217**, -0.048) |
 | **v34** | **0.858** | v29 + **all session dates with J-N** in the lever block — **new best** (ku .92 · multi .75 · assistant .93 · pref .97 · user .97 · temporal .81), LoCoMo 0.265 |
+| v35* | 0.752 | v34 pipeline with `openai/gpt-5.4-mini` (gpt-5-mini is 404 on the Nous API) — mini tier is cheaper but much weaker; LoCoMo 0.258 |
 
 Best LongMemEval: **v34 — 0.858 (429/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
@@ -184,3 +185,17 @@ lever block with **every session date and its age in days** (J-N) — the explic
 - LongMemEval **0.858 (429/500)**: ku .92 · multi .75 · assistant .93 · pref .97 · user .97 · temporal .81.
 - LoCoMo 0.265 (no question date -> lever not used).
 - vs v29 (0.850): +0.008, within noise (z = 0.27) — new best nevertheless, kept as default.
+
+## v35 — the mini-model reference test (2026-12-20)
+
+Mastra's headline (94.87) uses gpt-5-mini; asked to run the same model for an honest comparison.
+`openai/gpt-5-mini` is in the Nous catalogue but **404 on /chat/completions** (also its snapshot,
+`:batch`, `:tee`, `:US`, `gpt-5-mini` bare). Nearest available: `openai/gpt-5.4-mini`.
+Prices (Nous API, $/Mtok in / out): pro 2.00/10.00 · gpt-5.4-mini 0.75/4.50 · gpt-5-mini 0.25/2.00 ·
+deepseek-v4.1-flash 0.127/0.616.
+
+v35 = v34 pipeline + gpt-5.4-mini:
+- LongMemEval **0.752 (376/500)**: ku .88 · multi .59 · assistant .89 · preference .70 · user .96 · temporal .68.
+- LoCoMo 0.258 (cat1 .234 · cat2 .217 · cat3 .131 · cat4 .314 · cat5 .225).
+- Below our deepseek-v4.1-flash reference (0.858 / 0.265) — the mini tier is cheap but weak on this
+  pipeline. gpt-5-mini is not callable, so Mastra's exact model comparison remains out of reach.
