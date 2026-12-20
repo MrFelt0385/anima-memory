@@ -1,0 +1,20 @@
+… 20/60
+… 40/60
+… 60/60
+
+=== LongMemEval oracle — 10 questions/type ===
+questions : 60
+  knowledge-update             (n=10) : ANIMA 0.177 · RAG BRUT 0.239 · SANS MÉMOIRE 0.036
+  multi-session                (n=10) : ANIMA 0.000 · RAG BRUT 0.000 · SANS MÉMOIRE 0.000
+  single-session-assistant     (n=10) : ANIMA 0.171 · RAG BRUT 0.153 · SANS MÉMOIRE 0.091
+  single-session-preference    (n=10) : ANIMA 0.000 · RAG BRUT 0.167 · SANS MÉMOIRE 0.087
+  single-session-user          (n=10) : ANIMA 0.379 · RAG BRUT 0.322 · SANS MÉMOIRE 0.040
+  temporal-reasoning           (n=10) : ANIMA 0.000 · RAG BRUT 0.282 · SANS MÉMOIRE 0.079
+Traceback (most recent call last):
+  File "/Users/you/Projects/memoire-anima/bench-publics/pilote_lme.py", line 119, in <module>
+    main()
+    ~~~~^^
+  File "/Users/you/Projects/memoire-anima/bench-publics/pilote_lme.py", line 113, in main
+    g = {k: round(sum(per[c][k] for c in per) / len(done), 3) for k in "abc"}
+                  ~~~^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: unsupported operand type(s) for +: 'int' and 'list'

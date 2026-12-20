@@ -1,0 +1,14 @@
+généré 60
+
+=== Récupération réparée — LongMemEval oracle (60 q), juge officiel ===
+  knowledge-update             : K12-IDF 0.60 · BM25 0.70 · VOISIN 0.60 · ROLE+V 0.70
+  multi-session                : K12-IDF 0.30 · BM25 0.30 · VOISIN 0.30 · ROLE+V 0.30
+  single-session-assistant     : K12-IDF 0.20 · BM25 0.20 · VOISIN 0.20 · ROLE+V 0.20
+  single-session-preference    : K12-IDF 0.70 · BM25 0.70 · VOISIN 0.60 · ROLE+V 0.60
+  single-session-user          : K12-IDF 0.60 · BM25 0.60 · VOISIN 0.60 · ROLE+V 0.60
+  temporal-reasoning           : K12-IDF 0.40 · BM25 0.60 · VOISIN 0.40 · ROLE+V 0.50
+  GLOBAL : K12-IDF 0.467 · BM25 0.517 · VOISIN 0.450 · ROLE+V 0.483
+  BM25 vs K12 : gagne 3 · perd 0
+  VOISIN vs K12 : gagne 1 · perd 2
+  ROLE_V vs K12 : gagne 2 · perd 1
+→ lme_recup_v2_resultats.json

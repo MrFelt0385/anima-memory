@@ -1,0 +1,15 @@
+… 25/147
+… 50/147
+… 75/147
+… 100/147
+… 125/147
+
+=== LoCoMo — échantillon stratifié (10 conversations, 3 q/catégorie) ===
+questions : 147
+  cat 1 (n=30) : ANIMA 0.141 · RAG BRUT 0.125 · SANS MÉMOIRE 0.035
+  cat 2 (n=30) : ANIMA 0.220 · RAG BRUT 0.114 · SANS MÉMOIRE 0.022
+  cat 3 (n=27) : ANIMA 0.028 · RAG BRUT 0.109 · SANS MÉMOIRE 0.092
+  cat 4 (n=30) : ANIMA 0.319 · RAG BRUT 0.217 · SANS MÉMOIRE 0.072
+  cat 5 (n=30) : ANIMA 0.118 · RAG BRUT 0.098 · SANS MÉMOIRE 0.032
+  GLOBAL F1 : ANIMA 0.168 · RAG BRUT 0.133 · SANS MÉMOIRE 0.05
+  Abstention cat5 : ANIMA 17/30 · RAG BRUT 2/30 · SANS MÉMOIRE 1/30

@@ -1,0 +1,12 @@
+généré 60
+
+=== Ordre d'exécution — 60 q ===
+  knowledge-update           : base 0.70 | CHRONO 0.70 · INV 0.70 · QAVANT 0.70
+  multi-session              : base 0.30 | CHRONO 0.30 · INV 0.30 · QAVANT 0.30
+  single-session-assistant   : base 0.20 | CHRONO 0.20 · INV 0.20 · QAVANT 0.20
+  single-session-preference  : base 0.70 | CHRONO 0.70 · INV 0.60 · QAVANT 0.60
+  single-session-user        : base 0.60 | CHRONO 0.60 · INV 0.70 · QAVANT 0.60
+  temporal-reasoning         : base 0.60 | CHRONO 0.50 · INV 0.40 · QAVANT 0.60
+  CHRONO global 0.500 (base 0.517) · gagne 1 · perd 2
+  INV    global 0.483 (base 0.517) · gagne 1 · perd 3
+  QAVANT global 0.500 (base 0.517) · gagne 0 · perd 1

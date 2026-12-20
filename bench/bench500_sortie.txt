@@ -1,0 +1,20 @@
+questions: 500
+… 50/500 (27s)
+… 100/500 (39s)
+… 150/500 (57s)
+… 200/500 (79s)
+… 250/500 (97s)
+… 300/500 (113s)
+… 350/500 (132s)
+… 400/500 (150s)
+… 450/500 (167s)
+… 500/500 (188s)
+
+=== ANIMA (BM25 top-12 + deepseek) sur LongMemEval oracle 500 ===
+  knowledge-update             : 0.71 (n=78)
+  multi-session                : 0.35 (n=133)
+  single-session-assistant     : 0.36 (n=56)
+  single-session-preference    : 0.53 (n=30)
+  single-session-user          : 0.81 (n=70)
+  temporal-reasoning           : 0.43 (n=133)
+  GLOBAL : 0.502 (251/500)

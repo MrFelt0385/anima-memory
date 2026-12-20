@@ -1,0 +1,2 @@
+n questions: 30 | lignes retirees: 170 | bascule jugement: 18 (10.6%)
+controle (ligne lointaine) bascule: 4 / 22 (18.2%)

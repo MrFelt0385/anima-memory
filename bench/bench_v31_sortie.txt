@@ -1,0 +1,22 @@
+LME v31 observational…
+… LME 100/500
+… LME 200/500
+… LME 300/500
+… LME 400/500
+… LME 500/500
+=== ANIMA v31 (observational memory) — LongMemEval oracle 500 ===
+  knowledge-update             0.92 (n=78)
+  multi-session                0.71 (n=133)
+  single-session-assistant     0.93 (n=56)
+  single-session-preference    0.90 (n=30)
+  single-session-user          0.97 (n=70)
+  temporal-reasoning           0.78 (n=133)
+  GLOBAL : 0.834 (417/500)
+LoCoMo v31 observational…
+=== ANIMA v31 (observational memory) — LoCoMo complet 1986 ===
+  cat 1 (n=282) : 0.258
+  cat 2 (n=321) : 0.256
+  cat 3 (n=96) : 0.131
+  cat 4 (n=841) : 0.326
+  cat 5 (n=446) : 0.184
+  GLOBAL F1 : 0.264

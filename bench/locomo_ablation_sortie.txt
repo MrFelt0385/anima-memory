@@ -1,0 +1,14 @@
+… 25/147
+… 50/147
+… 75/147
+… 100/147
+… 125/147
+
+=== Rétro-ingénierie RAG brut — LoCoMo 147 q (deepseek, 3 facteurs isolés) ===
+  cat 1 : T12 0.174 · T6 0.118 · N12 0.148
+  cat 2 : T12 0.280 · T6 0.260 · N12 0.096
+  cat 3 : T12 0.118 · T6 0.116 · N12 0.127
+  cat 4 : T12 0.296 · T6 0.293 · N12 0.300
+  cat 5 : T12 0.131 · T6 0.139 · N12 0.142
+  GLOBAL : T12(dates,12,SYS_B) 0.201 · T6(dates,6,SYS_B) 0.187 · N12(sans dates,12,SYS_B) 0.163
+  rappel : ANIMA-V3 0.136 (abstention) · RAG BRUT 0.162

@@ -1,0 +1,13 @@
+généré 60
+
+=== 3 pistes + horodatage (60 q, même contexte BM25 ainsi que la base) ===
+  knowledge-update           : base 0.70 · VIG 0.70 · HORO 0.70 · RECUR 0.70 · RECONS 0.70
+  multi-session              : base 0.30 · VIG 0.30 · HORO 0.40 · RECUR 0.30 · RECONS 0.40
+  single-session-assistant   : base 0.20 · VIG 0.20 · HORO 0.20 · RECUR 0.20 · RECONS 0.20
+  single-session-preference  : base 0.70 · VIG 0.60 · HORO 0.50 · RECUR 0.60 · RECONS 0.70
+  single-session-user        : base 0.60 · VIG 0.70 · HORO 0.70 · RECUR 0.60 · RECONS 0.60
+  temporal-reasoning         : base 0.60 · VIG 0.50 · HORO 0.60 · RECUR 0.40 · RECONS 0.30
+  VIG    global 0.500 (base 0.517) · gagne 2 · perd 3
+  HORO   global 0.517 (base 0.517) · gagne 3 · perd 3
+  RECUR  global 0.467 (base 0.517) · gagne 0 · perd 3
+  RECONS global 0.483 (base 0.517) · gagne 1 · perd 3

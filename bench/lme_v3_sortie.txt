@@ -1,0 +1,14 @@
+… LongMemEval oracle (60 q) 20/60
+… LongMemEval oracle (60 q) 40/60
+… LongMemEval oracle (60 q) 60/60
+
+=== LongMemEval oracle — deepseek-v4.1-flash-1214 ===
+  knowledge-update             (n=10) : OLD-STRICT 0.273 · NEW-POLICY 0.248 · RAG-BRUT-NEW 0.292
+  multi-session                (n=10) : OLD-STRICT 0.000 · NEW-POLICY 0.000 · RAG-BRUT-NEW 0.018
+  single-session-assistant     (n=10) : OLD-STRICT 0.138 · NEW-POLICY 0.091 · RAG-BRUT-NEW 0.118
+  single-session-preference    (n=10) : OLD-STRICT 0.009 · NEW-POLICY 0.167 · RAG-BRUT-NEW 0.150
+  single-session-user          (n=10) : OLD-STRICT 0.334 · NEW-POLICY 0.315 · RAG-BRUT-NEW 0.328
+  temporal-reasoning           (n=10) : OLD-STRICT 0.033 · NEW-POLICY 0.036 · RAG-BRUT-NEW 0.214
+  GLOBAL F1 : OLD-STRICT 0.131 · NEW-POLICY 0.143 · RAG-BRUT-NEW 0.187
+
+calls API : 180

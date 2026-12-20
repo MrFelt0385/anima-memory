@@ -1,0 +1,34 @@
+LME 500 (v6 itératif)…
+… LME 100/500
+… LME 200/500
+… LME 300/500
+… LME 400/500
+… LME 500/500
+
+=== ANIMA v7 (itératif + heure + assertion + récence) — LongMemEval oracle 500 ===
+  knowledge-update             0.71 (n=78)
+  multi-session                0.45 (n=133)
+  single-session-assistant     0.39 (n=56)
+  single-session-preference    0.73 (n=30)
+  single-session-user          0.81 (n=70)
+  temporal-reasoning           0.46 (n=133)
+  GLOBAL : 0.554 (277/500)
+
+LoCoMo 1986 (v6 itératif)…
+… LoCoMo 200/1986
+… LoCoMo 400/1986
+… LoCoMo 600/1986
+… LoCoMo 800/1986
+… LoCoMo 1000/1986
+… LoCoMo 1200/1986
+… LoCoMo 1400/1986
+… LoCoMo 1600/1986
+… LoCoMo 1800/1986
+
+=== ANIMA v7 (itératif + heure + assertion + récence) — LoCoMo complet 1986 ===
+  cat 1 (n=282) : 0.214
+  cat 2 (n=321) : 0.216
+  cat 3 (n=96) : 0.141
+  cat 4 (n=841) : 0.323
+  cat 5 (n=446) : 0.169
+  GLOBAL F1 : 0.247

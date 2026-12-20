@@ -1,0 +1,63 @@
+déjà faits : 0
+modèle chargé en 1.6s
+1/60 [854tok] temporal-reasoning | 'The user watched the College Football National Championship game, then the NBA game at the'
+2/60 [920tok] temporal-reasoning | 'The user started ukulele lessons on 2023-02-01 and decided to take their guitar to the tec'
+3/60 [883tok] temporal-reasoning | "The user fixed their mountain bike on 2023-03-15 and decided to upgrade their road bike's "
+4/60 [934tok] temporal-reasoning | "The events are: 'I used a Buy One Get One Free coupon on Luvs diapers at Walmart' (2023-04"
+5/60 [697tok] temporal-reasoning | 'The user attended the bird watching workshop at the local Audubon society about a month an'
+6/60 [232tok] temporal-reasoning | 'The memories do not mention any specific person from whom jewelry was received last Saturd'
+7/60 [866tok] temporal-reasoning | "I don't have enough information to determine the total number of weeks spent on these book"
+8/60 [842tok] temporal-reasoning | 'The user attended a free outdoor concert series in the park on 2023-04-08, then a music fe'
+9/60 [902tok] temporal-reasoning | 'The user mentioned getting the Samsung Galaxy S22 first, then the Dell XPS 13.'
+10/60 [839tok] temporal-reasoning | 'Based on the memories, the user has been working at NovaTech for about 4 years and 3 month'
+11/60 [859tok] multi-session      | "The user's initial quote was not provided in the memories, so I cannot determine how much "
+12/60 [186tok] multi-session      | "I don't have information about the number of siblings you have."
+13/60 [872tok] multi-session      | "The user's car was getting 30 miles per gallon a few months ago, and now it's getting arou"
+14/60 [881tok] multi-session      | "I don't have information about specific events I attended, as I'm a large language model w"
+15/60 [856tok] multi-session      | 'Based on the memories, the user mentions using a Fitbit to track steps, sleep, and guided '
+16/60 [909tok] multi-session      | 'The user spent over $300 per night in Hawaii and around $30 per night in Tokyo, so they sp'
+17/60 [848tok] multi-session      | 'The memories do not provide a specific amount of money spent on gifts, so I cannot determi'
+18/60 [855tok] multi-session      | 'Yes, the user received a 40% discount on their first HelloFresh order, while the first Ube'
+19/60 [365tok] multi-session      | "I don't have enough information to determine how old you were when Alex was born."
+20/60 [836tok] multi-session      | 'The user raised $2,000 for the local animal shelter.'
+21/60 [948tok] knowledge-update   | "The user mentions they love Sweet Baby Ray's BBQ sauce."
+22/60 [596tok] knowledge-update   | 'The user was pre-approved for $350,000 from Wells Fargo.'
+23/60 [896tok] knowledge-update   | 'The user has been using their Fitbit Charge 3 for 6 months.'
+24/60 [864tok] knowledge-update   | 'Yes, the user finished reading "The Nightingale" by Kristin Hannah, as stated in the 2023-'
+25/60 [923tok] knowledge-update   | 'We currently have 20 dozen eggs stocked up in the fridge.'
+26/60 [879tok] knowledge-update   | 'Based on the memories, the user has taken their Canon EOS 80D camera on five trips.'
+27/60 [956tok] knowledge-update   | 'Your previous personal best time for the charity 5K run was 26 minutes and 30 seconds.'
+28/60 [855tok] knowledge-update   | 'The user has spent between 5-6 hours initially, then 10-12 hours, so the total is around 1'
+29/60 [653tok] knowledge-update   | 'Based on the memories, Rachel moved to the suburbs.'
+30/60 [876tok] knowledge-update   | 'Yes, you have a road bike and a new hybrid bike in addition to your mountain bike and comm'
+31/60 [572tok] single-session-pre | "The memories only go up to 2023-05-22, and there's no information about a high school reun"
+32/60 [756tok] single-session-pre | "The user mentioned they replaced the old bike's chain and cassette on February 1st, which "
+33/60 [308tok] single-session-pre | "I don't have information about shows or movies to recommend for tonight, as my knowledge i"
+34/60 [681tok] single-session-pre | 'Based on the provided memories, I can suggest accessories like Nomad or OtterBox wallet ca'
+35/60 [556tok] single-session-pre | 'The user is asking about indoor plants that thrive in conditions with a cat that sheds a l'
+36/60 [807tok] single-session-pre | 'The memories only contain information about Seattle, so I cannot suggest a hotel for Miami'
+37/60 [508tok] single-session-pre | 'Based on the provided memories, the assistant suggests using meditation apps like Headspac'
+38/60 [769tok] single-session-pre | 'The memories only contain information about Adobe Premiere Pro and Lumetri Color Panel, so'
+39/60 [855tok] single-session-pre | 'The assistant recommends using Suica cards for convenient transportation in Tokyo, especia'
+40/60 [700tok] single-session-pre | "The memories only contain recommendations from 2023-05-21, so I can't provide new suggesti"
+41/60 [421tok] single-session-ass | 'The memories only mention that CITGO operates three refineries in Lake Charles, Louisiana;'
+42/60 [283tok] single-session-ass | "The article does not mention the President's Chief Advisor for Science and Technology."
+43/60 [847tok] single-session-ass | "Based on the memories, the song you said best exemplified the band's growth and developmen"
+44/60 [543tok] single-session-ass | 'The assistant mentioned that the drum and dance competition attracts the largest crowds, b'
+45/60 [740tok] single-session-ass | 'Based on the provided memories, the rotation for Admon on Sunday is not explicitly stated,'
+46/60 [507tok] single-session-ass | 'The assistant said we need 2-3 eggs.'
+47/60 [555tok] single-session-ass | 'The two companies mentioned are Patagonia and Triumvirate.'
+48/60 [683tok] single-session-ass | 'The Jamaican dish you recommended with snapper that has fruit in it is Ackee and Saltfish.'
+49/60 [430tok] single-session-ass | 'The last venue recommended in the list of popular venues in Portland for indie music shows'
+50/60 [343tok] single-session-ass | 'The 27th parameter is not listed in the provided memories, as the list only goes up to 100'
+51/60 [783tok] single-session-use | 'The user found 17 skeins of worsted weight yarn in their stash.'
+52/60 [870tok] single-session-use | 'The user mentions they are currently reading "The Seven Husbands of Evelyn Hugo."'
+53/60 [400tok] single-session-use | "The memories only mention Denver, not Emily's location."
+54/60 [818tok] single-session-use | 'The user mentions using a Philips LED bulb in their bedside lamp.'
+55/60 [340tok] single-session-use | 'The memories do not contain any information about how long the user was in Korea.'
+56/60 [366tok] single-session-use | "I don't have enough information to answer the question about how much you spent on a desig"
+57/60 [231tok] single-session-use | 'I graduated with a degree in Business Administration.'
+58/60 [240tok] single-session-use | 'The memories state that the user has a mixed ethnicity, specifically mentioning "Your mixe'
+59/60 [521tok] single-session-use | 'The user has been averaging around 2 hours of screen time on Instagram per day.'
+60/60 [526tok] single-session-use | "I don't have enough information to answer this question."
+FIN · états: 60 · temps 321s

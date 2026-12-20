@@ -1,0 +1,24 @@
+… LoCoMo 20/147
+… LoCoMo 40/147
+… LoCoMo 60/147
+… LoCoMo 80/147
+… LoCoMo 100/147
+… LoCoMo 120/147
+… LoCoMo 140/147
+
+=== LoCoMo (147 q, 10 convs) — deepseek-v4.1-flash-1214 ===
+  1                            (n=30) : OLD-STRICT 0.103 · NEW-POLICY 0.117 · RAG-BRUT-NEW 0.130
+  2                            (n=30) : OLD-STRICT 0.169 · NEW-POLICY 0.261 · RAG-BRUT-NEW 0.103
+  3                            (n=27) : OLD-STRICT 0.011 · NEW-POLICY 0.095 · RAG-BRUT-NEW 0.093
+  4                            (n=30) : OLD-STRICT 0.239 · NEW-POLICY 0.260 · RAG-BRUT-NEW 0.275
+  5                            (n=30) : OLD-STRICT 0.000 · NEW-POLICY 0.035 · RAG-BRUT-NEW 0.128
+  GLOBAL F1 : OLD-STRICT 0.106 · NEW-POLICY 0.155 · RAG-BRUT-NEW 0.147
+  Abstention (cat5) : OLD 29/30 · NEW 26/30 · RAG-BRUT 9/30
+Traceback (most recent call last):
+  File "/Users/you/Projects/memoire-anima/bench-publics/pilote_v2_deepseek.py", line 176, in <module>
+    main()
+    ~~~~^^
+  File "/Users/you/Projects/memoire-anima/bench-publics/pilote_v2_deepseek.py", line 170, in main
+    out["lme"] = summary(run_all(lme_tasks(), "LongMemEval oracle (60 q)", "type"), "LongMemEval oracle", "type")
+                         ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run_all() takes 2 positional arguments but 3 were given

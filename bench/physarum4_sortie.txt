@@ -1,0 +1,13 @@
+généré 60
+
+=== 4 pistes du blob — 60 q LME oracle ===
+  knowledge-update           : base 0.70 | COND 0.70 · SEUIL 0.70 · TOPO 0.70 · RESID 0.70
+  multi-session              : base 0.30 | COND 0.20 · SEUIL 0.20 · TOPO 0.30 · RESID 0.20
+  single-session-assistant   : base 0.20 | COND 0.20 · SEUIL 0.20 · TOPO 0.20 · RESID 0.20
+  single-session-preference  : base 0.70 | COND 0.70 · SEUIL 0.80 · TOPO 0.70 · RESID 0.70
+  single-session-user        : base 0.60 | COND 0.70 · SEUIL 0.60 · TOPO 0.60 · RESID 0.60
+  temporal-reasoning         : base 0.60 | COND 0.40 · SEUIL 0.20 · TOPO 0.40 · RESID 0.30
+  COND  global 0.483 (base 0.517) · gagne 1 · perd 3
+  SEUIL global 0.450 (base 0.517) · gagne 2 · perd 6
+  TOPO  global 0.483 (base 0.517) · gagne 1 · perd 3
+  RESID global 0.450 (base 0.517) · gagne 0 · perd 4

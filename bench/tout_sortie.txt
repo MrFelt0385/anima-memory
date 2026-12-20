@@ -1,0 +1,12 @@
+généré 60
+
+=== Tout le haystack oracle (60 q) ===
+  knowledge-update             : TOUT 0.70
+  multi-session                : TOUT 0.60
+  single-session-assistant     : TOUT 0.20
+  single-session-preference    : TOUT 0.70
+  single-session-user          : TOUT 0.60
+  temporal-reasoning           : TOUT 0.60
+  GLOBAL : TOUT 0.567  (K12-IDF 0.467 · BM25 0.517)
+  vs K12 : gagne 6 · perd 0
+→ lme_tout_resultats.json

@@ -1,0 +1,22 @@
+LME v22 observational…
+… LME 100/500
+… LME 200/500
+… LME 300/500
+… LME 400/500
+… LME 500/500
+=== ANIMA v22 (observational memory) — LongMemEval oracle 500 ===
+  knowledge-update             0.85 (n=78)
+  multi-session                0.70 (n=133)
+  single-session-assistant     0.41 (n=56)
+  single-session-preference    0.87 (n=30)
+  single-session-user          0.97 (n=70)
+  temporal-reasoning           0.64 (n=133)
+  GLOBAL : 0.722 (361/500)
+LoCoMo v22 observational…
+=== ANIMA v22 (observational memory) — LoCoMo complet 1986 ===
+  cat 1 (n=282) : 0.255
+  cat 2 (n=321) : 0.243
+  cat 3 (n=96) : 0.147
+  cat 4 (n=841) : 0.320
+  cat 5 (n=446) : 0.184
+  GLOBAL F1 : 0.260

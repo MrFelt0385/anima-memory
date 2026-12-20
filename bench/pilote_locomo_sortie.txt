@@ -1,0 +1,39 @@
+c1 f1 A=0.00 B=0.00 | What does Melanie do with her family on hikes?
+c1 f1 A=0.25 B=0.00 | What activities does Melanie partake in?
+c1 f1 A=0.00 B=0.00 | What LGBTQ+ events has Caroline participated in?
+c1 f1 A=0.00 B=0.00 | How many times has Melanie gone to the beach in 2023?
+c1 f1 A=0.17 B=0.00 | What are some changes Caroline has faced during her transition journey
+c1 f1 A=0.00 B=0.00 | What events has Caroline participated in to help children?
+c2 f1 A=0.00 B=0.00 | When did Caroline and Melanie go to a pride fesetival together?
+c2 f1 A=0.00 B=0.17 | When did Caroline join a new activist group?
+c2 f1 A=0.18 B=0.18 | When did Caroline meet up with her friends, family, and mentors?
+c2 f1 A=0.00 B=0.00 | How long has Melanie been practicing art?
+c2 f1 A=0.40 B=0.00 | When did Melanie go to the museum?
+c2 f1 A=0.67 B=0.44 | How long ago was Caroline's 18th birthday?
+c3 f1 A=0.00 B=0.00 | What would Caroline's political leaning likely be?
+c3 f1 A=0.00 B=0.10 | Would Melanie be considered a member of the LGBTQ community?
+c3 f1 A=0.00 B=0.10 | Would Melanie be considered an ally to the transgender community?
+c3 f1 A=0.00 B=0.00 | Would Caroline still want to pursue counseling as a career if she hadn
+c3 f1 A=0.50 B=0.12 | What fields would Caroline be likely to pursue in her educaton?
+c3 f1 A=0.00 B=0.00 | Would Caroline want to move back to her home country soon?
+c4 f1 A=0.00 B=0.20 | How did Melanie feel about her family after the accident?
+c4 f1 A=0.00 B=0.11 | What is Caroline excited about in the adoption process?
+c4 f1 A=0.50 B=0.50 | What activity did Caroline used to do with her dad?
+c4 f1 A=1.00 B=0.40 | What was grandma's gift to Caroline?
+c4 f1 A=0.00 B=0.00 | What does Melanie say running has been great for?
+c4 f1 A=0.00 B=0.33 | What happened to Melanie's son on their road trip?
+c5 f1 A=0.00 B=0.00 | What did Melanie make for a local church?
+c5 f1 A=1.00 B=0.50 | What activity did Melanie used to do with her dad?
+c5 f1 A=0.00 B=0.40 | What does Melanie's necklace symbolize?
+c5 f1 A=0.00 B=0.10 | What motivated Melanie to pursue counseling?
+c5 f1 A=0.00 B=0.00 | What does Caroline do to keep herself busy during her pottery break?
+c5 f1 A=0.00 B=0.17 | How did Caroline feel while watching the meteor shower?
+
+=== PILOTE LoCoMo (conv-0, 6 questions/catégorie) ===
+  cat 1 (n=6) : ANIMA-LIKE F1 0.07 · BASELINE F1 0.00
+  cat 2 (n=6) : ANIMA-LIKE F1 0.21 · BASELINE F1 0.13
+  cat 3 (n=6) : ANIMA-LIKE F1 0.08 · BASELINE F1 0.05
+  cat 4 (n=6) : ANIMA-LIKE F1 0.25 · BASELINE F1 0.26
+  cat 5 (n=6) : ANIMA-LIKE F1 0.17 · BASELINE F1 0.19
+  GLOBAL : ANIMA-LIKE F1 0.16 · BASELINE F1 0.13
+  Abstentions cat5 : ANIMA-LIKE 3/6 · BASELINE 1/6

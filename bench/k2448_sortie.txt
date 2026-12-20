@@ -1,0 +1,13 @@
+généré 60
+
+=== LongMemEval oracle (60 q), juge officiel — K12 vs K24 vs K48 ===
+  knowledge-update             : K12 0.60 · K24 0.60 · K48 0.60
+  multi-session                : K12 0.30 · K24 0.40 · K48 0.50
+  single-session-assistant     : K12 0.20 · K24 0.20 · K48 0.20
+  single-session-preference    : K12 0.70 · K24 0.70 · K48 0.70
+  single-session-user          : K12 0.60 · K24 0.60 · K48 0.70
+  temporal-reasoning           : K12 0.40 · K24 0.30 · K48 0.30
+  GLOBAL : K12 0.467 · K24 0.467 · K48 0.500
+  K24 vs K12 : gagne 1 · perd 1
+  K48 vs K12 : gagne 3 · perd 1
+→ lme_k2448_resultats.json

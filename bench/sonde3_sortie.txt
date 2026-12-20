@@ -1,0 +1,63 @@
+déjà faits : 0
+modèle chargé en 2.1s
+1/60 [605tok] temporal-reasoning | "The user completed their undergraduate degree on 2022-11-17 and submitted their master's t"
+2/60 [839tok] temporal-reasoning | 'Based on the memories, the user mentions using Netflix, Hulu, and Amazon Prime for the pas'
+3/60 [893tok] temporal-reasoning | 'The user visited MoMA on 2023-01-08 and the Ancient Civilizations exhibit at the Metropoli'
+4/60 [861tok] temporal-reasoning | 'The user mentions fixing a flat tire, but the memories do not specify which bike was invol'
+5/60 [885tok] temporal-reasoning | 'The user participated in the recreational volleyball league first, as they mentioned joini'
+6/60 [257tok] temporal-reasoning | 'The user participated in a social media challenge called #PlankChallenge.'
+7/60 [880tok] temporal-reasoning | 'The first issue was a GPS problem.'
+8/60 [464tok] temporal-reasoning | 'The memories only mention dates in June 2023 and discuss soccer, running shoes, and hydrat'
+9/60 [849tok] temporal-reasoning | 'The user cancelled their subscription on 2023-01-05 and did their online grocery shopping '
+10/60 [888tok] temporal-reasoning | 'The user watched stand-up comedy specials regularly for about 3 months before attending th'
+11/60 [866tok] multi-session      | 'The user purchased a waterproof car cover for $120 and a detailing spray for $20, so the t'
+12/60 [858tok] multi-session      | 'Based on the memories, the user attends weightlifting classes (BodyPump), yoga on Sundays,'
+13/60 [815tok] multi-session      | "Based on the memories, the user's Twitter follower count jumped from 420 to 540 over the p"
+14/60 [913tok] multi-session      | "The memories do not provide any information about the number of pages left to read in 'The"
+15/60 [902tok] multi-session      | 'The memories state that the user spent around 30 hours playing The Last of Us Part II, aro'
+16/60 [844tok] multi-session      | 'The user raised $5,000 from a Bike-a-Thon for Cancer Research.'
+17/60 [823tok] multi-session      | 'The memories do not contain any specific information about the total amount of money earne'
+18/60 [892tok] multi-session      | 'The user rode the Revenge of the Mummy rollercoaster three times at Universal Studios Holl'
+19/60 [650tok] multi-session      | 'The user has sold a total of 40 dozen eggs so far.'
+20/60 [475tok] multi-session      | "I don't have any information about the user attending movie festivals in the provided memo"
+21/60 [836tok] knowledge-update   | "Based on the memories, the user's parents have been staying with them for nine months."
+22/60 [847tok] knowledge-update   | "The user says they've had their cat, Luna, for about 9 months."
+23/60 [833tok] knowledge-update   | 'Based on the memories, the user wakes up around 8:30 am on Saturdays.'
+24/60 [869tok] knowledge-update   | 'Based on the memories, you lead a team of 4 engineers when you just started your new role '
+25/60 [864tok] knowledge-update   | 'The user states they have a total of 37 coins in their pre-1920 American coin collection.'
+26/60 [797tok] knowledge-update   | "Based on the memories, you've met up with Alex from Germany twice."
+27/60 [886tok] knowledge-update   | 'The memories do not specify a change in the coffee-to-water ratio, so I cannot determine w'
+28/60 [877tok] knowledge-update   | 'Based on the memories, the user has seen 32 different species of birds in their local park'
+29/60 [817tok] knowledge-update   | 'The user attended three sessions of the bereavement support group.'
+30/60 [814tok] knowledge-update   | "Based on the memories, the user's former manager Rachel leads a team of 10 people, and hal"
+31/60 [849tok] single-session-pre | "The assistant suggests a citrus-flavored simple syrup to complement the Hendrick's gin and"
+32/60 [401tok] single-session-pre | 'The memories only provide information up to 2023-08-15, and there is no specific event or '
+33/60 [732tok] single-session-pre | 'Based on the provided memories, there are no specific recent publications or conferences m'
+34/60 [615tok] single-session-pre | 'The memories only provide suggestions related to specific meal prep ideas like roasted veg'
+35/60 [820tok] single-session-pre | 'Based on the memories, you can bake a lemon pound cake with lavender to add a subtle, flor'
+36/60 [784tok] single-session-pre | 'The memories only provide information about NAS devices, their security features, and stor'
+37/60 [679tok] single-session-pre | 'Based on the provided memories, the assistant has not given specific recommendations for a'
+38/60 [743tok] single-session-pre | 'The memories only discuss turbinado sugar, muscovado sugar, and nuts in the context of car'
+39/60 [799tok] single-session-pre | 'The memories only provide advice on pricing, motivation, and photography tips, but no spec'
+40/60 [745tok] single-session-pre | 'Based on the memories, I can suggest accessories like camera bags designed for Sony camera'
+41/60 [457tok] single-session-ass | 'The assistant mentioned Duolingo as one of the popular language learning apps, but the spe'
+42/60 [521tok] single-session-ass | 'The website mentioned is mindful.org.'
+43/60 [824tok] single-session-ass | 'The memories do not contain any information about when the construction of the house began'
+44/60 [432tok] single-session-ass | 'The memories only mention data security measures like encryption algorithms, network secur'
+45/60 [450tok] single-session-ass | 'The phone number of the Speyer tourism board is +49 (0) 62 32 / 14 23 - 0.'
+46/60 [776tok] single-session-ass | 'The memories do not contain any specific example of a Spanish-Catalan singer-songwriter wh'
+47/60 [755tok] single-session-ass | 'The assistant mentioned "Dharma Trading Co." as a store specializing in natural dyes, fabr'
+48/60 [702tok] single-session-ass | 'The assistant specifically recommended using a light or medium-bodied beer, such as a pils'
+49/60 [678tok] single-session-ass | 'The memories do not mention any brand that uses wild rubber sourced from the Amazon rainfo'
+50/60 [383tok] single-session-ass | 'The influencer marketing campaign plan for the DHL Wellness Retreats did not specify an al'
+51/60 [412tok] single-session-use | "The user's new TV is a Samsung 55-inch 4K smart TV."
+52/60 [758tok] single-session-use | 'The user mentioned they got their new tennis racket from a sports store downtown.'
+53/60 [364tok] single-session-use | 'The user mentions upgrading to 500 Mbps about three weeks ago, so their new internet plan '
+54/60 [236tok] single-session-use | 'The memories only mention a flea market find worth triple what was paid, but no specific p'
+55/60 [755tok] single-session-use | 'It took around 5 hours to move to the new apartment.'
+56/60 [495tok] single-session-use | 'The user waited over a year for the decision on their asylum application.'
+57/60 [308tok] single-session-use | "The user mentions making a lemon blueberry cake for their niece's birthday party, not thei"
+58/60 [370tok] single-session-use | 'The user attended the University of Melbourne for their study abroad program.'
+59/60 [253tok] single-session-use | 'The user mentions a playlist called "Summer Vibes" on Spotify, but the assistant\'s respons'
+60/60 [518tok] single-session-use | 'The user mentions listening to Arctic Monkeys and The Neighbourhood on Spotify lately, so '
+FIN · états: 60 · temps 348s
