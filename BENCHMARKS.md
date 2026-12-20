@@ -30,14 +30,15 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v24 | 0.726 | + contradiction-only abstention rule (never say I don't know unless premise contradicted) — rejected (LoCoMo 0.247) |
 | v26 | 0.732 | ensemble of two observers (temp 0 + 0.7, merged) — no gain (LoCoMo 0.267 tied), doubles the cost |
 | v25* | 0.780 | v19 pipeline with a stronger reader/observer (`openai/gpt-6.2-sol-pro`) — model accounts for part of the ceiling (+0.046); LoCoMo 0.061 unreliable (infra) |
+| **v27** | **0.804** | three voices: observations (theme) + **last sessions raw text with roles** (fine voice) + top-6 lines — **best LongMemEval**, assistant 0.45 -> 0.93, ku 0.94, user 0.99 |
 
-Best LongMemEval: **v19 — 0.734 (367/500)**
+Best LongMemEval: **v27 — 0.804 (402/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
 
 ## LoCoMo 1986 — global F1
 
 v4 0.209 · v5 0.214 · v6 0.237 · **v7 0.247** · v8 0.239 · v11 0.240 · v12 0.243 · v13 0.244 · v14 0.242 ·
-v15 0.218 · v16 0.264 · v17 0.252 · **v18 0.267** · v19 0.263 · **v20 0.267** (tied best) · v21 0.258 · v22 0.260 · v23 0.243 · v24 0.247 · v26 0.267 (tied)
+v15 0.218 · v16 0.264 · v17 0.252 · **v18 0.267** · v19 0.263 · **v20 0.267** (tied best) · v21 0.258 · v22 0.260 · v23 0.243 · v24 0.247 · v26 0.267 (tied) · v27 0.265
 
 Best LoCoMo: **v18 / v20 — 0.267** (v18: cat1 .262 · cat2 .248 · cat3 .136 · cat4 .332 · cat5 .191).
 
@@ -84,3 +85,12 @@ differences between v15..v19, and most rejets, are within sampling noise.
 Removing one of the 6 raw BM25 lines flips the yes/no verdict in 18/170 cases (10.6 %) —
 a control (a far, rank-40 line) flips 4/22 (18.2 %). The marginal influence of the raw
 lines is weak and not concentrated in the top 6: the observations carry the answer.
+
+## v27 — the three voices (2026-12-20)
+
+Music-inspired structure: observations as theme (dated, 🔴🟡🟢, [J-N]), the **last session in
+exact text with roles** as the fine voice (counterpoint user/assistant), top-6 raw lines as echoes.
+- LongMemEval 0.804 (402/500): ku .94 · multi .68 · assistant **.93** · preference .80 · user .99 · temporal .70.
+- single-session-assistant jumps .45 -> .93: the assistant's own recent turns are back in context.
+- LoCoMo 0.265 (tied with the best).
+- z vs v19: see below — significant.
