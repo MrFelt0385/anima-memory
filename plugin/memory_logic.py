@@ -222,10 +222,29 @@ def levier(t: dict, today=None) -> str:
         if not ds:
             return ""
         first, last = ds[0], ds[-1]
-        return (f"Levier : dernier fait {last.isoformat()} (J-{(today - last).days}) · "
+        return (f"Le levier : dernier fait {last.isoformat()} (J-{(today - last).days}) · "
                 f"premier {first.isoformat()} (J-{(today - first).days}) · {len(j)} faits")
     except Exception:
         return ""
+
+def micro_rappel(mem, max_n: int = 4) -> str:
+    """Micro-rappel (~40 tokens) : date du jour, sujets les plus chauds avec leur age,
+    echeances echues. Ceinture de securite des longues sessions (reancrage periodique)."""
+    try:
+        import datetime as _d
+        today = _d.date.today()
+        ts = mem.load_all()
+        hot = sorted(ts, key=lambda x: -(x.get("heat") or 0))[:max_n]
+        parts = [f"{t['slug']} (J-{int(t['age'])})" for t in hot if t.get("age") is not None]
+        ech = [f"{t['slug']} {t['echeance']}" for t in ts
+               if (t.get("echeance") or "").strip() and str(t["echeance"]) <= today.isoformat()]
+        out = f"Micro-rappel memoire : aujourd'hui {today.isoformat()} · chauds : {', '.join(parts)}"
+        if ech:
+            out += " · echus : " + "; ".join(ech)
+        return out
+    except Exception:
+        return ""
+
 
 def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -> str:
     """Compact per-turn context for one topic (bounded, never the whole body).

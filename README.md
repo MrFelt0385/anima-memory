@@ -147,7 +147,7 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
 - **Integrity**: `chain.py` (sha256 hash chain, tamper-evident) and `gen.py` (generation
   snapshots, bit-exact rollback). Épreuve 60/60 PASS, portable selftest 15/15.
 
-### What it does to the context — the v34 structure (now in the plugin)
+### What it does to the context — the v34 structure (now in the plugin, v0.4.0+)
 The same architecture as the bench winner (LongMemEval 0.858):
 - **Le thème** — dated observations (🔴🟡🟢, `[J-N]`) : the whole history, compressed without loss.
 - **Le levier** — the time fulcrum: today's date, the newest/oldest fact and their age in days,
@@ -158,6 +158,17 @@ The same architecture as the bench winner (LongMemEval 0.858):
 - **Les échos** — the 6 most relevant raw lines (BM25): measured necessary (removing them costs
   -0.048 F1 on LoCoMo).
 - **Les colonnes d'angle** — the last observations recalled just before the question.
+
+### After compaction — the context stays alive (v0.4.1)
+- **`post_compaction` hook**: Hermes fires it once a compaction commits. The plugin marks the
+  session, and the very next `pre_llm_call` re-injects the wake packet ("rappel après compaction —
+  le résumé a pu effacer le détail"). Detail injected earlier and summarized away comes back.
+  `prune_tool_results` (tool output only) does not trigger it.
+- **Periodic re-anchor**: every `reanchor_every_turns` (default 20) turns, a ~40-token micro-recall
+  line: today, the hottest topics with their `[J-N]` ages, overdue deadlines. A safety net when no
+  compaction fired.
+- **Observable and fail-open**: per-session state in `~/.hermes-memory/inject_state.json`, one
+  line per injection in `inject.log`; every hook is wrapped, a missing `mem.py` never blocks a turn.
 
 ### Benchmarks (deepseek-v4.1-flash reader, official judge)
 - **LongMemEval oracle 500 : 0.520 (v4) -> 0.858 (v34, 429/500)** — above the published

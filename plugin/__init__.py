@@ -61,6 +61,43 @@ def _resolve_mem_path(ctx) -> Path:
     return Path(cfg).expanduser() if cfg else Path.home() / ".hermes-memory" / "mem.py"
 
 
+_STATE_FILE = Path.home() / ".hermes-memory" / "inject_state.json"
+_INJECT_LOG = Path.home() / ".hermes-memory" / "inject.log"
+
+
+def _state_load() -> dict:
+    """Etat d'injection par session (turn, pending_rewake, last_ts). Fail-open."""
+    try:
+        if _STATE_FILE.exists():
+            d = json.loads(_STATE_FILE.read_text())
+            return d if isinstance(d, dict) else {}
+    except Exception:
+        pass
+    return {}
+
+
+def _state_save(st: dict) -> None:
+    try:
+        import os as _os
+        if len(st) > 60:  # garde les 60 sessions les plus recentes
+            st = dict(sorted(st.items(), key=lambda kv: kv[1].get("last_ts", 0), reverse=True)[:60])
+        tmp = str(_STATE_FILE) + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(st, f, ensure_ascii=False)
+        _os.replace(tmp, _STATE_FILE)
+    except Exception:
+        pass
+
+
+def _inject_log(sid: str, kind: str, chars: int) -> None:
+    try:
+        import time as _time
+        with open(_INJECT_LOG, "a") as f:
+            f.write(f"{_time.strftime('%Y-%m-%d %H:%M:%S')}\t{sid}\t{kind}\t{chars}\n")
+    except Exception:
+        pass
+
+
 _LOGIC = None
 
 
@@ -163,6 +200,13 @@ def register(ctx):
         except Exception as e:
             logger.debug("anima-memory: mem indisponible : %s", e)
             return None
+        sid = str(kwargs.get("session_id") or "")
+        st = _state_load()
+        s = st.get(sid) if isinstance(st.get(sid), dict) else {}
+        s["turn"] = int(s.get("turn", 0)) + 1
+        s["last_ts"] = __import__("time").time()
+        st[sid] = s
+        _state_save(st)
         if kwargs.get("is_first_turn"):
             if not cfg_bool("inject_on_first_turn", True):
                 return None
@@ -173,6 +217,9 @@ def register(ctx):
                 return None
             if not packet:
                 return None
+            s["pending_rewake"] = False
+            _state_save(st)
+            _inject_log(sid, "wake", len(packet))
             import datetime as _dt
             return {
                 "context": f"Aujourd'hui : {_dt.date.today().isoformat()} (les [J-N] comptent en jours avant aujourd'hui).\n"
@@ -183,6 +230,37 @@ def register(ctx):
                            "faits, calcule, compare et déduis (durées, ordre, valeur la plus récente ; "
                            "en cas de conflit, le fait le plus récent l'emporte).\n" + packet
             }
+        # (1) Une compaction vient de résumer le fil : le détail injecté peut avoir été effacé.
+        #     On re-injecte le paquet de réveil au tour suivant (post_compaction -> pending_rewake).
+        if s.get("pending_rewake") and cfg_bool("reinject_after_compaction", True):
+            s["pending_rewake"] = False
+            _state_save(st)
+            try:
+                packet = (mem.cmd_wake(budget=wake_budget()) or "").strip()
+            except Exception as e:
+                logger.debug("anima-memory: re-wake indisponible : %s", e)
+                packet = ""
+            if packet:
+                _inject_log(sid, "rewake_compaction", len(packet))
+                import datetime as _dt
+                return {
+                    "context": f"Aujourd'hui : {_dt.date.today().isoformat()} (les [J-N] comptent en jours avant aujourd'hui).\n"
+                               "MÉMOIRE VIVANTE (rappel après compaction — le résumé de session a pu "
+                               "effacer le détail ; relis ce paquet avant de répondre) — "
+                               "si le paquet est muet sur la question : anima_mem action=verifier.\n" + packet
+                }
+        # (2) Réancrage périodique : une ligne de ~40 tokens tous les N tours (ceinture de sécurité).
+        try:
+            k = int(cfg_float("reanchor_every_turns", 0))
+            if k > 0 and s["turn"] % k == 0:
+                logic = _logic()
+                micro = logic.micro_rappel(mem)
+                if micro:
+                    _inject_log(sid, "micro_rappel", len(micro))
+                    return {"context": micro + "\nRègle : abstiens-toi seulement si rien de pertinent ici ; "
+                                               "sinon calcule/déduis à partir des dates (le fait le plus récent l'emporte)."}
+        except Exception as e:
+            logger.debug("anima-memory: micro-rappel indisponible : %s", e)
         # Tours suivants : mini-paquet seulement si le message touche un sujet connu.
         if not cfg_bool("inject_topic_on_mention", True):
             return None
@@ -212,6 +290,28 @@ def register(ctx):
         except Exception as e:
             logger.debug("anima-memory: mention indisponible : %s", e)
             return None
+
+    def post_compaction(**kwargs):
+        """Une compaction vient d'être validée : marque la session pour re-injection au prochain tour."""
+        try:
+            if _skip(kwargs):
+                return None
+            if str(kwargs.get("kind") or "") == "prune_tool_results":
+                return None
+            sid = str(kwargs.get("session_id") or "")
+            if not sid:
+                return None
+            st = _state_load()
+            s = st.get(sid) if isinstance(st.get(sid), dict) else {}
+            s["pending_rewake"] = True
+            s["compactions"] = int(s.get("compactions", 0)) + 1
+            s["last_ts"] = __import__("time").time()
+            st[sid] = s
+            _state_save(st)
+            _inject_log(sid, f"post_compaction:{kwargs.get('kind', '?')}", int(kwargs.get("after_tokens") or 0))
+        except Exception as e:
+            logger.debug("anima-memory: post_compaction indisponible : %s", e)
+        return None
 
     def post_llm_call(**kwargs):
         """Fin de tour : capture les décisions explicites ('Décision : …') dans le sujet touché."""
@@ -275,6 +375,7 @@ def register(ctx):
 
     ctx.register_hook("pre_llm_call", pre_llm_call)
     ctx.register_hook("post_llm_call", post_llm_call)
+    ctx.register_hook("post_compaction", post_compaction)
     ctx.register_tool(
         name="anima_mem", toolset=_TOOLSET, schema=ANIMA_MEM_SCHEMA,
         handler=anima_mem,
