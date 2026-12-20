@@ -37,8 +37,9 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v31 | 0.834 | v29 + **zone d'exclusion** (3 observations most linked lexically to the question, recalled with their date, before the question) — no gain (LME -0.016, LoCoMo 0.264) — rejected |
 | v32 | 0.836 | v29 + **bass line** (first sentence of every session) — no gain on LME (multi .73, pref .83), **LoCoMo 0.273 tied best** — rejected |
 | v33 | 0.826 | v29 **without the 6 BM25 echo lines** — rejected: echoes matter (LME -0.024, LoCoMo **0.217**, -0.048) |
+| **v34** | **0.858** | v29 + **all session dates with J-N** in the lever block — **new best** (ku .92 · multi .75 · assistant .93 · pref .97 · user .97 · temporal .81), LoCoMo 0.265 |
 
-Best LongMemEval: **v29 — 0.850 (425/500)**
+Best LongMemEval: **v34 — 0.858 (429/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
 
 ## LoCoMo 1986 — global F1
@@ -175,3 +176,11 @@ recalled just before the question (outside the last-3 corner columns).
   The echoes are not decorative after all: the counterfactual test measured *flip* on LME, but on
   LoCoMo (open F1 answers) they carry a lot.
 - Rule confirmed: every added block must *frame* (lever, corner columns), not pile up.
+
+## v34 — the full date list in the lever (2026-12-20)
+
+Meta-analysis found 79 % of the remaining errors in multi-session and temporal. v34 extends the
+lever block with **every session date and its age in days** (J-N) — the explicit time axis.
+- LongMemEval **0.858 (429/500)**: ku .92 · multi .75 · assistant .93 · pref .97 · user .97 · temporal .81.
+- LoCoMo 0.265 (no question date -> lever not used).
+- vs v29 (0.850): +0.008, within noise (z = 0.27) — new best nevertheless, kept as default.
