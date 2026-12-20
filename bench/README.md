@@ -35,6 +35,10 @@ committed here (≈ 18 MB) because they belong to their authors.
   (11 / 200 / 1000 topics).
 - `bench_correction.py` — dated-correction bench: 12 scenarios, old value vs “Correction : …” whose
   wording shares no word with the question (0/12 → 12/12 once the correction line is served).
+- `banc_grossissement.py` — growth bench (v0.7.2): the store grows in width (11 → 132 subjects,
+  neutral synthetic distractors) and in depth (one subject living 3 → 48 months, 17 → 240 journal
+  lines); measures packet sizes, wake alerts, triggers, off-topic false triggers, comprehension,
+  latencies and the incremental embedding cache. It reads your own store at runtime (no data in it).
 - `pilote_lme.py`, `pilote_locomo*.py`, `retrieval.py`, `juge_*.py`, `config.py` — shared
   loaders, BM25, judges.
 - `bench500_v4.py`, `bench500.py` — the v4 baseline (0.520) and early runs.
@@ -59,7 +63,3 @@ Note: a few probe scripts carry the author's machine path `/Users/you/...` — a
 The live-memory comprehension numbers (v0.7.1 section of BENCHMARKS.md) come from the author's
 private harness (`epreuve_anima.py`, `banc_v07_deepseek.py`): it replays the author's real dated
 topics, so it is not published here. Every other bench cited above is in this folder.
-- `banc_grossissement.py` — growth bench (v0.7.2): the store grows in width (11 → 132 topics, neutral
-  synthetic distractors) and in depth (one topic living 3 → 48 months, 17 → 240 journal lines);
-  measures packet sizes, wake alerts, triggers, off-topic false triggers, comprehension, latencies
-  and the incremental embedding cache. It reads your own store at runtime (no data inside).
