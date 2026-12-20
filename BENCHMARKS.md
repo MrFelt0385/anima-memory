@@ -35,6 +35,8 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | **v29** | **0.850** | v27 + **le levier** (fulcrum: question date, session ages, span) + **colonnes d'angle** (last 3 observations recalled before the question) — **beats Mastra's published 84.2 (gpt-4o) with a flash model** |
 | v30 | 0.830 | v29 without the 3056-char cap on observations ("the brine covers everything") — no truncation — rejected (LME -0.020, LoCoMo 0.267 tied) |
 | v31 | 0.834 | v29 + **zone d'exclusion** (3 observations most linked lexically to the question, recalled with their date, before the question) — no gain (LME -0.016, LoCoMo 0.264) — rejected |
+| v32 | 0.836 | v29 + **bass line** (first sentence of every session) — no gain on LME (multi .73, pref .83), **LoCoMo 0.273 tied best** — rejected |
+| v33 | 0.826 | v29 **without the 6 BM25 echo lines** — rejected: echoes matter (LME -0.024, LoCoMo **0.217**, -0.048) |
 
 Best LongMemEval: **v29 — 0.850 (425/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
@@ -164,3 +166,12 @@ recalled just before the question (outside the last-3 corner columns).
 - LoCoMo 0.264 (unchanged).
 - Lesson: the evaporation/condensation loop already in v27/v29 (raw -> observations -> raw detail)
   is the working part of the water metaphor; adding another recall layer only dilutes.
+
+## v32 / v33 — combining & ablating (2026-12-20)
+
+- v32 = v29 + bass line: LongMemEval 0.836 (418/500) vs 0.850 — no gain (multi .73, pref .83);
+  LoCoMo 0.273 (ties the best). The bass dilutes the lever gain.
+- v33 = v29 without the 6 BM25 echo lines: LongMemEval 0.826 (413/500), LoCoMo **0.217** (from .265).
+  The echoes are not decorative after all: the counterfactual test measured *flip* on LME, but on
+  LoCoMo (open F1 answers) they carry a lot.
+- Rule confirmed: every added block must *frame* (lever, corner columns), not pile up.
