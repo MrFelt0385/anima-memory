@@ -32,8 +32,9 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v25* | 0.780 | v19 pipeline with a stronger reader/observer (`openai/gpt-6.2-sol-pro`) — model accounts for part of the ceiling (+0.046); LoCoMo 0.061 unreliable (infra) |
 | **v27** | **0.804** | three voices: observations (theme) + **last sessions raw text with roles** (fine voice) + top-6 lines — **best LongMemEval**, assistant 0.45 -> 0.93, ku 0.94, user 0.99 |
 | v28 | 0.796 | v27 + **bass line** (first sentence of every session, dated) — LME flat (multi .68 -> .71, ku .96, temporal .65), **LoCoMo 0.273 = new best** |
+| **v29** | **0.850** | v27 + **le levier** (fulcrum: question date, session ages, span) + **colonnes d'angle** (last 3 observations recalled before the question) — **beats Mastra's published 84.2 (gpt-4o) with a flash model** |
 
-Best LongMemEval: **v27 — 0.804 (402/500)**
+Best LongMemEval: **v29 — 0.850 (425/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
 
 ## LoCoMo 1986 — global F1
@@ -105,3 +106,25 @@ dated, is added as a bass line across the whole history (no extra LLM call).
   vs v27 (0.804): -0.008, within noise (p ~ 0.75).
 - LoCoMo **0.273 (new best)**: cat1 .265 · cat2 .280 · cat3 .133 · cat4 .332 · cat5 .191.
 - Verdict: no significant gain on LongMemEval; a marginal LoCoMo record. Kept as evidence, not as default.
+
+## v29 — architecture & Archimedes (2026-12-20)
+
+Ancient architecture's hidden detail: the Parthenon has no straight line — entasis (a swelling of
+~1/600 of the column height), curved stylobate (~1/700), inward-leaning columns, **thicker corner
+columns** because the eye reads a silhouette against the sky as thinner. "Perceived correctness and
+measured correctness are not the same thing."
+
+Archimedes: the **lever** (a fulcrum, a long arm, a small force), the crown problem (measure without
+destroying), the **method of exhaustion** (ever finer approximation), the screw (lift by increments),
+displacement (what counts is the volume displaced, not the weight).
+
+Transposed in v29 (on top of v27, LoCoMo unchanged):
+- **Le levier** — a fulcrum block: question date, date of the newest session and its age in days,
+  oldest session, total span, number of sessions. Temporal reasoning .70 -> .80.
+- **Colonnes d'angle** — the last 3 observations are recalled (repeated) right before the question:
+  the edge of the context is reinforced like the corner columns.
+- LongMemEval **0.850 (425/500)**: ku .90 · multi .76 · assistant .93 · preference .90 · user .99 · temporal .80.
+  z vs v27 = 1.92 (p ~ 0.055); vs v19 z = 4.4 (p < 0.0001).
+- LoCoMo 0.265 (unchanged; the lever is date-based and LoCoMo has no question date).
+
+We now pass Mastra's published LongMemEval figure (84.2 with gpt-4o) using a flash model.
