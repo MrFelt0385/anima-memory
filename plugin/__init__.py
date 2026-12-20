@@ -261,6 +261,25 @@ def register(ctx):
                                                "sinon calcule/déduis à partir des dates (le fait le plus récent l'emporte)."}
         except Exception as e:
             logger.debug("anima-memory: micro-rappel indisponible : %s", e)
+        # (3) Échéance en direct : une date-limite tombe pendant la session -> poussée au tour suivant.
+        try:
+            if cfg_bool("push_due_deadlines", True):
+                logic = _logic()
+                ann = list(s.get("echeances_announced") or [])
+                dues = logic.echeances_dues(mem, announced=ann)
+                if dues:
+                    s["echeances_announced"] = ann + [d_["slug"] for d_ in dues]
+                    _state_save(st)
+                    import datetime as _dt
+                    line = "⏰ Échéance (le temps parle) : " + " ; ".join(
+                        f"{d_['slug']} — {d_['echeance']}" + (f" — {d_['nxt']}" if d_.get("nxt") else "")
+                        for d_ in dues[:3])
+                    _inject_log(sid, "echeance_due", len(line))
+                    return {"context": f"Aujourd'hui : {_dt.date.today().isoformat()}. " + line +
+                                       "\nRègle : abstiens-toi seulement si rien de pertinent ici ; sinon calcule/déduis "
+                                       "à partir des dates (le fait le plus récent l'emporte)."}
+        except Exception as e:
+            logger.debug("anima-memory: échéance en direct indisponible : %s", e)
         # Tours suivants : mini-paquet seulement si le message touche un sujet connu.
         if not cfg_bool("inject_topic_on_mention", True):
             return None
@@ -270,23 +289,39 @@ def register(ctx):
         try:
             logic = _logic()
             hits = logic.match_topics_gated(mem, msg, max_n=1)
-            if not hits or hits[0][0] < cfg_float("topic_threshold", 2.0):
-                return None
-            t = hits[0][1]
-            sid = kwargs.get("session_id") or ""
-            if logic.get_last_topic(sid) == t["slug"]:
-                return None  # pas deux tours de suite sur le même sujet (épreuve I3)
-            mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 160)), query=msg)
-            try:  # complexe constellé (Jung) : l'indice (ancre) active la ligne cœur du sujet
-                cons = logic.constellation(mem, msg)
-                if cons and cons[0][0].get("slug") == t["slug"] and cons[0][1] not in mini:
-                    mini += f"\nComplexe constellé (indice « {cons[0][3]} », charge {cons[0][2]}) : {cons[0][1][:220]}"
-            except Exception:
-                pass
-            logic.set_last_topic(sid, t["slug"])
-            import datetime as _dt
-            return {"context": f"MÉMOIRE (sujet touché, anima-memory) — aujourd'hui {_dt.date.today().isoformat()} :\n" + mini +
-                      "\nRègle : abstiens-toi seulement si rien de pertinent ici ; sinon calcule/déduis à partir des dates (le fait le plus récent l'emporte)."}
+            if hits and hits[0][0] >= cfg_float("topic_threshold", 2.0) and logic.get_last_topic(sid) != hits[0][1]["slug"]:
+                t = hits[0][1]
+                mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 160)), query=msg)
+                try:  # complexe constellé (Jung) : l'indice (ancre) active la ligne cœur du sujet
+                    cons = logic.constellation(mem, msg)
+                    if cons and cons[0][0].get("slug") == t["slug"] and cons[0][1] not in mini:
+                        mini += f"\nComplexe constellé (indice « {cons[0][3]} », charge {cons[0][2]}) : {cons[0][1][:220]}"
+                except Exception:
+                    pass
+                logic.set_last_topic(sid, t["slug"])
+                touched = dict(s.get("touched") or {})
+                touched[t["slug"]] = s["turn"]
+                s["touched"] = touched
+                s["last_topic_turn"] = s["turn"]
+                _state_save(st)
+                import datetime as _dt
+                return {"context": f"MÉMOIRE (sujet touché, anima-memory) — aujourd'hui {_dt.date.today().isoformat()} :\n" + mini +
+                          "\nRègle : abstiens-toi seulement si rien de pertinent ici ; sinon calcule/déduis à partir des dates (le fait le plus récent l'emporte)."}
+            # (4) Fil de veille : après une longue dérive sans sujet, rappeler les sujets déjà touchés.
+            gap = int(cfg_float("fil_de_veille_gap", 0))
+            touched = s.get("touched") or {}
+            if gap > 0 and touched:
+                last_t = max(int(v) for v in touched.values())
+                last_v = int(s.get("last_veille_turn", 0))
+                if s["turn"] - last_t >= gap and s["turn"] - last_v >= gap:
+                    s["last_veille_turn"] = s["turn"]
+                    _state_save(st)
+                    items = list(touched.items())[-4:]
+                    parts = [f"{sl} (il y a {s['turn'] - int(tn)} tours)" for sl, tn in items]
+                    line = "Fil de veille — sujets touchés cette session : " + ", ".join(parts)
+                    _inject_log(sid, "fil_de_veille", len(line))
+                    return {"context": line + "\nSi tu en as besoin : anima_mem action=brief <slug>."}
+            return None
         except Exception as e:
             logger.debug("anima-memory: mention indisponible : %s", e)
             return None

@@ -199,3 +199,27 @@ v35 = v34 pipeline + gpt-5.4-mini:
 - LoCoMo 0.258 (cat1 .234 · cat2 .217 · cat3 .131 · cat4 .314 · cat5 .225).
 - Below our deepseek-v4.1-flash reference (0.858 / 0.265) — the mini tier is cheap but weak on this
   pipeline. gpt-5-mini is not callable, so Mastra's exact model comparison remains out of reach.
+
+## Long-session dynamics — after-compaction bench (2026-12-20)
+
+`bench_compaction.py`, 100 LongMemEval questions sampled `D[::5]`, official judge, deepseek-v4.1-flash.
+Each question is read twice, paired:
+- **sans** = the packet was erased by a compaction (reader gets the question only) -> **0.100 (10/100)**
+- **avec** = the v34 wake packet is re-injected on the next turn (the `post_compaction` -> `pre_llm_call`
+  mechanism of plugin v0.4.1/v0.5.0) -> **0.860 (86/100)**
+
+Discordant pairs **+77 / −1**, McNemar exact **p < 0.0001**.
+
+| type | avec | sans |
+|---|---|---|
+| knowledge-update | .87 (13/15) | .07 (1/15) |
+| multi-session | .78 (21/27) | .11 (3/27) |
+| single-session-assistant | .92 (11/12) | .08 (1/12) |
+| single-session-preference | 1.00 (6/6) | .00 (0/6) |
+| single-session-user | .93 (13/14) | .29 (4/14) |
+| temporal-reasoning | .85 (22/26) | .04 (1/26) |
+
+Plugin v0.5.0 adds, on top of the re-wake: **deadline push** (a due `echeance` not yet announced in
+the session, ~40 tokens, once), **fil de veille** (~30 tokens after 8 turns without a topic hit) and
+**micro-rappel** (~40 tokens every 20 turns), all fail-open, state-tracked per session
+(`inject_state.json`) and logged (`inject.log`).

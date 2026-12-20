@@ -159,7 +159,7 @@ The same architecture as the bench winner (LongMemEval 0.858):
   -0.048 F1 on LoCoMo).
 - **Les colonnes d'angle** — the last observations recalled just before the question.
 
-### After compaction — the context stays alive (v0.4.1)
+### After compaction — the context stays alive (v0.4.1, extended v0.5.0)
 - **`post_compaction` hook**: Hermes fires it once a compaction commits. The plugin marks the
   session, and the very next `pre_llm_call` re-injects the wake packet ("rappel après compaction —
   le résumé a pu effacer le détail"). Detail injected earlier and summarized away comes back.
@@ -169,6 +169,21 @@ The same architecture as the bench winner (LongMemEval 0.858):
   compaction fired.
 - **Observable and fail-open**: per-session state in `~/.hermes-memory/inject_state.json`, one
   line per injection in `inject.log`; every hook is wrapped, a missing `mem.py` never blocks a turn.
+
+### Long sessions, measured (v0.5.0)
+- **Paired bench (100 LongMemEval questions, official judge, D[::5])**: after a compaction erased the
+  packet, the reader alone answers **0.100 (10/100)**; after the re-wake it answers **0.860 (86/100)**.
+  Discordant pairs **+77 / −1**, McNemar exact **p < 0.0001**. Per type (with / without):
+  knowledge-update .87/.07 · multi-session .78/.11 · assistant .92/.08 · preference 1.00/.00 ·
+  user .93/.29 · temporal .85/.04.
+- **Deadline push**: every turn, a due deadline (`echeance` <= today) not yet announced in the
+  session is injected once (~40 tokens): "⏰ Échéance (le temps parle) : slug — date — next".
+- **Fil de veille**: after `fil_de_veille_gap` (default 8) turns without any topic hit, a ~30-token
+  line recalls the topics already touched in the session with their age in turns.
+- **Micro-rappel**: every `reanchor_every_turns` (default 20) turns, ~40 tokens: today, hottest
+  topics with `[J-N]`, overdue deadlines.
+- All three are fail-open, logged in `inject.log`, and state-tracked per session
+  (`inject_state.json`).
 
 ### Benchmarks (deepseek-v4.1-flash reader, official judge)
 - **LongMemEval oracle 500 : 0.520 (v4) -> 0.858 (v34, 429/500)** — above the published

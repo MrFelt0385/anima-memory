@@ -227,6 +227,23 @@ def levier(t: dict, today=None) -> str:
     except Exception:
         return ""
 
+def echeances_dues(mem, announced=None) -> list:
+    """Échéances échues (AAAA-MM-JJ <= aujourd'hui) pas encore annoncées cette session.
+    Renvoie [{slug, echeance, nxt}] trié par date."""
+    try:
+        import datetime as _d
+        today = _d.date.today().isoformat()
+        seen = set(announced or [])
+        out = []
+        for t in mem.load_all():
+            e = (t.get("echeance") or "").strip()[:10]
+            if e and e <= today and t.get("slug") not in seen:
+                out.append({"slug": t.get("slug"), "echeance": e, "nxt": (t.get("nxt") or "").strip()[:120]})
+        return sorted(out, key=lambda x: x["echeance"])
+    except Exception:
+        return []
+
+
 def micro_rappel(mem, max_n: int = 4) -> str:
     """Micro-rappel (~40 tokens) : date du jour, sujets les plus chauds avec leur age,
     echeances echues. Ceinture de securite des longues sessions (reancrage periodique)."""
