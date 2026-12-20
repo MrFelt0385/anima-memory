@@ -11,16 +11,26 @@ No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
 
 ## What it does
 
+*v0.5.0* (2026-12-20): long sessions stay alive — `post_compaction` re-injects the wake packet on the next turn; a due deadline is pushed once per session; a « fil de veille » recalls touched topics after 8 turns without a hit; a ~40-token micro-rappel fires every 20 turns. Measured: after an erased packet the reader alone answers **0.100 (10/100)**; with the re-wake **0.860 (86/100)**, McNemar p < 0.0001.
+
 *v0.4.0* (2026-12-20): the v34 bench architecture is in the plugin — `obs_format` shows the relative age `[J-N]` next to the date (it survives truncation), the mini-packet carries **le levier** (today, newest/oldest dated fact, ages, count of facts) and the context tells the reader today's date. Benchmarks: LongMemEval 0.858, LoCoMo 0.265-0.273.
 
-- **First turn of a session** — `pre_llm_call` injects the `mem wake` packet:
+- **First turn of a session** — `pre_llm_call` injects today's date + the `mem wake` packet:
   identity header (if `~/.hermes-memory/identity.md` exists), hot topics with
-  their next step, open topics, deadline alerts
-  (~340 tokens, configurable).
+  their next step, open topics, deadline alerts (~327 tokens, configurable).
 - **Following turns** — if the user message touches a known topic (lexical
-  IDF score ≥ 2.0), a **mini-packet** is injected: title, next step, two last
-  journal lines, deadline alert (≤ 160 tokens). Never the same topic two turns
-  in a row; short messages trigger nothing.
+  IDF score ≥ 2.0), a **mini-packet** is injected: title + age, the **time
+  levier** (newest/oldest dated fact, their ages, count of facts), next step,
+  up to two dated journal lines with `[J-N]` next to the date, deadline alert
+  (≤ 160 tokens). Never the same topic two turns in a row; short messages trigger nothing.
+- **After compaction (v0.4.1)** — `post_compaction` marks the session; the next
+  `pre_llm_call` re-injects the wake packet (« rappel après compaction »).
+  `prune_tool_results` (tool output only) does not trigger it.
+- **Always anchored (v0.5.0)** — a due deadline is pushed once per session
+  (~40 tokens) ; after 8 turns without a topic hit, a « fil de veille » recalls
+  the topics touched in the session (~30 tokens) ; every 20 turns a micro-rappel
+  (~40 tokens) gives today, the hottest topics with their `[J-N]` and overdue
+  deadlines. All fail-open, state-tracked per session, logged in `inject.log`.
 - **End of turn** — lines of the assistant reply starting with `Décision : …`
   are written into the touched topic (`mem decide`), deduplicated, logged to
   `~/.hermes-memory/autocapture.log`.
@@ -96,6 +106,10 @@ by hand. Copy `examples/topics/demo-projet.md` there to try immediately.
 - `topic_budget_tokens` (int, 160) — mini-packet budget.
 - `topic_threshold` (float, 2.0) — IDF score needed to trigger it.
 - `auto_capture_decisions` (bool, true) — capture `Décision : …` lines.
+- `reinject_after_compaction` (bool, true) — re-inject the wake packet on the turn after a compaction.
+- `reanchor_every_turns` (int, 20; 0 = off) — periodic micro-rappel.
+- `push_due_deadlines` (bool, true) — push a due deadline once per session.
+- `fil_de_veille_gap` (int, 8; 0 = off) — « fil de veille » after N turns without a topic hit.
 
 ## Integrity tools
 
@@ -118,8 +132,9 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
   **0/4** without the loop, **4/4** with (`verifier` → mini-packet; one solved by
   the dated absence + an explicit yes/no question).
 - Full harness on the author's machine: 56/56 PASS; portable `selftest.py` 15/15.
-  Latencies: wake 5 ms,
-  brief 5.5 ms, verifier 11.5 ms, find 6.3 ms. Wake packet 344 tokens.
+  Latencies: wake 5 ms, brief 5.5 ms, verifier 11.5 ms, find 6.3 ms. Wake packet 344 tokens.
+- **v0.5.0 on the author's machine**: épreuve 60/60 PASS, selftest 15/15, wake 327 tokens / 39 ms,
+  mini-packet ≤ 160 tokens (504 chars), plugin validation passed.
 - MEMORY.md migration: 3 887 → 421 characters (22 entries moved into topics).
 
 ## What it brings in use (measured, 2026-12-20)
@@ -191,7 +206,7 @@ The same architecture as the bench winner (LongMemEval 0.858):
   flash model**. v34 breakdown: ku .92 · multi-session .75 · assistant .93 · preference .97 ·
   user .97 · temporal .81.
 - **LoCoMo full 1986 (F1) : 0.209 -> 0.273 (v28 record) / 0.265 (v34)**.
-- 26 versions, each idea tested on the full bench, wins and losses recorded in
+- 32 versions, each idea tested on the full bench, wins and losses recorded in
   [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Why ANIMA — advantages vs other memory systems (2026-12-20)
@@ -206,7 +221,7 @@ The same architecture as the bench winner (LongMemEval 0.858):
   neti neti, salience 🔴🟡🟢, constellation, emotion label, TTL, confidence flag.
 - **Traceable.** Provenance `[s:...]`, hash chain (tamper-evident), memory generations,
   bit-exact rollback — épreuve 60/60.
-- **A documented method.** 26 versions, statistical significance (binomial tests) and
+- **A documented method.** 32 versions, statistical significance (binomial tests) and
   counterfactual influence measured; every rejection written down.
 
 ## Limits (honest)
@@ -218,6 +233,8 @@ The same architecture as the bench winner (LongMemEval 0.858):
   (three times, feeling-toned complexes, dream consolidation, schema) are not here.
 - Text inside topics is data, never executed; external-looking instruction text
   is returned as text.
+- The after-compaction bench's « without » condition is a floor (the question alone);
+  Hermes' compaction leaves a summary, so the real loss sits between 0.100 and 0.860.
 - Tested with Hermes Agent plugins manifest v2 (`requires_hermes >= 0.22`).
 
 ## License
