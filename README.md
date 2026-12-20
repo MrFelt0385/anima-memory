@@ -93,7 +93,7 @@ alone **0.670 (67/100)**, summary + re-wake **0.880 (88/100)**, discordant +22 /
   nothing answers, `action=absence` records a dated “checked, nothing” line.
   Never confuse *not in the packet* with *not in my memory*.
 - **Time that speaks** — `mem echeance <topic> AAAA-MM-JJ`: once the date is
-  past, wake/brief show `Alerte : … DÉPASSÉE, aucune trace de résolution`.
+  past, wake/brief show `Alerte : « <topic> » — échéance … DÉPASSÉE, aucune trace de résolution`.
 - **Source pointer (v0.2.1)** — captured decisions and manual `mem touch --ref
   s:<session>/m:<id>` carry a reference `[s:…]`; `mem source <topic|ref>` (or
   `anima_mem action=source`) follows it to the original message in Hermes'
@@ -200,13 +200,13 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
   ~6,000 chars (~1,500 tokens) injected in *every* request. Now `MEMORY.md` is 430 chars
   (~110 tokens) of pointers + `USER.md` (~500 tokens) -> **~600 tokens fixed per request
   (about -60 %)**.
-- **Wake packet 327 tokens once per session** (~39 ms); **mini-packet <= 160 tokens**, only when
+- **Wake packet 327 tokens once per session** (~39 ms); **mini-packet <= 260 tokens**, only when
   a subject is really touched (never two turns in a row). A 20-turn session drops from ~30,000 to
   ~13,200 memory tokens (**-56 %**).
 - **Reader prompts**: v34 feeds the reader a structured context of a few thousand characters
   (theme + time lever + exact recent sessions + echoes + corner columns) where a full-context
   baseline must read the whole haystack (3.2M chars over 500 LongMemEval questions). No
-  embeddings, no LLM call at wake.
+  required embeddings, no LLM call at wake.
 
 ### What it does to memory — capacity and life
 - **11 dated markdown topics = ~52,000 chars (~13,000 tokens)** reachable on demand, against the
@@ -257,7 +257,7 @@ The same architecture as the bench winner (LongMemEval 0.858):
   knowledge-update .87/.07 · multi-session .78/.11 · assistant .92/.08 · preference 1.00/.00 ·
   user .93/.29 · temporal .85/.04.
 - **Deadline push**: every turn, a due deadline (`echeance` <= today) not yet announced in the
-  session is injected once (~40 tokens): "⏰ Échéance (le temps parle) : slug — date — next".
+  session is injected once (~40 tokens): "⏰ Échéance (le temps parle) : title (slug) — date".
 - **Fil de veille**: after `fil_de_veille_gap` (default 8) turns without any topic hit, a ~30-token
   line recalls the topics already touched in the session with their age in turns.
 - **Micro-rappel**: every `reanchor_every_turns` (default 20) turns, ~40 tokens: today, hottest
@@ -270,7 +270,7 @@ The same architecture as the bench winner (LongMemEval 0.858):
   references: Mastra 84.2 (gpt-4o), Zep 71.2, GPT-4o full-context 60.6, Mem0 v1 49 — **with a
   flash model**. v34 breakdown: ku .92 · multi-session .75 · assistant .93 · preference .97 ·
   user .97 · temporal .81.
-- **LoCoMo full 1986 (F1) : 0.209 -> 0.273 (v28 record) / 0.265 (v34)**.
+- **LoCoMo full 1986 (F1) : 0.209 -> 0.273 (v28 record, tied by v32) / 0.265 (v34)**.
 - 32 versions, each idea tested on the full bench, wins and losses recorded in
   [BENCHMARKS.md](BENCHMARKS.md).
 

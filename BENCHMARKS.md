@@ -52,6 +52,8 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | **v34** | **0.858** | v29 + **all session dates with J-N** in the lever block — **new best** (ku .92 · multi .75 · assistant .93 · pref .97 · user .97 · temporal .81), LoCoMo 0.265 |
 | v35* | 0.752 | v34 pipeline with `openai/gpt-5.4-mini` (gpt-5-mini is 404 on the Nous API) — mini tier is cheaper but much weaker; LoCoMo 0.258 |
 
+Rows marked `*` use a different reader model (stronger or mini), same pipeline otherwise.
+
 Best LongMemEval: **v34 — 0.858 (429/500)**
 (ku .92 · multi .75 · assistant .93 · preference .97 · user .97 · temporal .81). v29 stays second at 0.850.
 
@@ -91,6 +93,7 @@ ANIMA reaches **85.8 %** (v34) with a flash-class model — above Mastra's 84.2 
 Two-proportion z-tests on LongMemEval (n=500):
 - v14 (0.576) -> v15 (0.716): z = 4.63, p < 0.001 — the observational jump is real.
 - v13 (0.580) -> v19 (0.734): z = 5.13, p < 0.001 — real.
+- v19 (0.734) -> v34 (0.858): z = 4.87, p < 0.001 — the three-voices + lever leap is real.
 - v19 vs v16 (0.734 vs 0.730): p = 0.89 — noise.
 - v19 vs v18 (0.734 vs 0.722): p = 0.67 — noise.
 - v19 vs v21 (0.734 vs 0.704): p = 0.29 — noise.
@@ -196,7 +199,7 @@ Meta-analysis found 79 % of the remaining errors in multi-session and temporal. 
 lever block with **every session date and its age in days** (J-N) — the explicit time axis.
 - LongMemEval **0.858 (429/500)**: ku .92 · multi .75 · assistant .93 · pref .97 · user .97 · temporal .81.
 - LoCoMo 0.265 (no question date -> lever not used).
-- vs v29 (0.850): +0.008, within noise (z = 0.27) — new best nevertheless, kept as default.
+- vs v29 (0.850): +0.008, within noise (two-proportion z = 0.36, p = 0.72) — new best nevertheless, kept as default.
 
 ## v35 — the mini-model reference test (2026-12-20)
 
