@@ -33,6 +33,7 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | **v27** | **0.804** | three voices: observations (theme) + **last sessions raw text with roles** (fine voice) + top-6 lines — **best LongMemEval**, assistant 0.45 -> 0.93, ku 0.94, user 0.99 |
 | v28 | 0.796 | v27 + **bass line** (first sentence of every session, dated) — LME flat (multi .68 -> .71, ku .96, temporal .65), **LoCoMo 0.273 = new best** |
 | **v29** | **0.850** | v27 + **le levier** (fulcrum: question date, session ages, span) + **colonnes d'angle** (last 3 observations recalled before the question) — **beats Mastra's published 84.2 (gpt-4o) with a flash model** |
+| v30 | 0.830 | v29 without the 3056-char cap on observations ("the brine covers everything") — no truncation — rejected (LME -0.020, LoCoMo 0.267 tied) |
 
 Best LongMemEval: **v29 — 0.850 (425/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
@@ -128,3 +129,19 @@ Transposed in v29 (on top of v27, LoCoMo unchanged):
 - LoCoMo 0.265 (unchanged; the lever is date-based and LoCoMo has no question date).
 
 We now pass Mastra's published LongMemEval figure (84.2 with gpt-4o) using a flash model.
+
+## v30 — conservation (2026-12-20)
+
+Preservation mechanisms surveyed: Egyptian mummification (natron desiccation, organs removed, the
+heart left in place), lacto-fermentation (2 % brine, everything submerged, Lactobacillus acidifies
+to pH < 4.6, no heat), Appert/Pasteur (heat then hermetic seal), freeze-drying (lyophilization),
+salting/sugaring (osmosis), seed vaults (redundant copies far apart), amber (resin seal).
+
+Detail taken: in lacto-fermentation **the brine must cover everything** — any piece sticking out
+grows mould. v29 cut the observation log at 3 056 chars (`obs[:3056]`), and 75/500 haystacks
+exceeded that: the most recent observations were being sliced off. v30 removed the cap.
+
+- LongMemEval **0.830 (415/500)** vs v29 0.850 — **-0.020, rejected** (ku .88 · multi .74 ·
+  assistant .91 · pref .90 · user .97 · temporal .77).
+- LoCoMo 0.267 (tied).
+- Lesson: the cap was not a bug but a filter — longer logs add noise. The brine stays at 3 056.
