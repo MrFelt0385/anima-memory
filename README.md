@@ -11,6 +11,19 @@ No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
 
 Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`bench/`](bench/README.md)
 
+## At a glance (v0.7.0 — 2026-12-20)
+
+- **LongMemEval oracle 500** (official judge, deepseek-v4.1-flash reader): **0.858** (v34, 429/500) —
+  above Mastra's published 84.2 (gpt-4o), Zep 71.2, GPT-4o full-context 60.6, Mem0 v1 49.
+- **LoCoMo full 1986** (F1): **0.273** record (v28) · v34 0.265.
+- **After a real compaction** (a ≤ 220-word summary): summary alone **0.670** → summary + re-wake
+  **0.880** (discordant +22 / −1, McNemar p < 0.0001). After a total erasure: 0.100 → 0.860.
+- **Cache** `topics()` ×118 (11 topics) to ×156 (1000 topics); **dated corrections** 0/12 → 12/12.
+- **Context cost**: ~615 fixed tokens per request (−58 %), wake 327 tokens once per session,
+  mini-packet ≤ 160 tokens when a topic is touched.
+- **Memory reachable**: 11 dated topics ≈ 52 000 chars (~13 000 tokens), ×13 the old 4 000-char cap,
+  no cap. Épreuve 64/64, portable selftest 15/15.
+
 ## What it does
 
 *v0.7.0* (2026-12-20): no relevant topic stays silent — an anchor word (« Chronolex », « prud'homale »)

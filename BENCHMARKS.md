@@ -1,7 +1,19 @@
-# Benchmarks — ANIMA on public memory benches (2026-12-19)
+# Benchmarks — ANIMA on public memory benches (updated 2026-12-20)
 
 Setting: **LongMemEval oracle 500** (official yes/no judge) and **LoCoMo full 1986** (token F1),
 reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version.
+
+## Summary (at a glance)
+
+| what | result |
+|---|---|
+| LongMemEval oracle 500 (official judge, flash reader) | **0.858** (v34, 429/500) |
+| LoCoMo full 1986 (F1) | **0.273** record (v28) · v34 0.265 |
+| Real compaction: summary alone → + re-wake | **0.670 → 0.880** (+22/−1, p < 0.0001) |
+| Total erasure: question alone → + re-wake | **0.100 → 0.860** (+77/−1, p < 0.0001) |
+| Topic cache `topics()` (11 / 1000 topics) | **×118 / ×156** faster |
+| Dated correction served (12 scenarios) | **0/12 → 12/12** |
+| Épreuve / selftest | **64/64** PASS · **15/15** PASS |
 
 ## LongMemEval oracle 500 — global accuracy
 
