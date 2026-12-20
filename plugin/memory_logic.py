@@ -203,9 +203,29 @@ def obs_format(l: str, today=None) -> str:
             sal = 0.3
         emoji = "🔴" if sal >= 0.7 else ("🟡" if sal >= 0.4 else "🟢")
         tail = f" [J-{days}]" if days is not None else ""
-        return f"- {d} {emoji} {m.group(4).strip()}{tail}"
+        return f"- {d}{tail} {emoji} {m.group(4).strip()}"
     except Exception:
         return l.strip()
+
+
+def levier(t: dict, today=None) -> str:
+    """Le levier (v29/v34) : point d'appui temporel — aujourd'hui, fait le plus recent,
+    fait le plus ancien, ages en jours, nombre de faits dates."""
+    import datetime as _d
+    try:
+        today = today or _d.date.today()
+        j = [l.strip() for l in (t.get("body") or "").splitlines() if l.strip().startswith("- 20")]
+        try:
+            ds = sorted(_d.date(int(l[2:6]), int(l[7:9]), int(l[10:12])) for l in j if len(l) >= 12 and l[2:6].isdigit())
+        except Exception:
+            ds = []
+        if not ds:
+            return ""
+        first, last = ds[0], ds[-1]
+        return (f"Levier : dernier fait {last.isoformat()} (J-{(today - last).days}) · "
+                f"premier {first.isoformat()} (J-{(today - first).days}) · {len(j)} faits")
+    except Exception:
+        return ""
 
 def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -> str:
     """Compact per-turn context for one topic (bounded, never the whole body).
@@ -236,6 +256,9 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -
     for i in sel_idx:
         l = obs_format(journal[i])
         lignes.append(l[:330 if emo[i] >= 0.7 else 220])
+    _lev = levier(t)
+    if _lev:
+        lignes.append(_lev[:160])
     ec = ecarte(t.get("body") or "")
     if ec and ec not in "\n".join(lignes):
         lignes.append("Écarté (à ne pas refaire) : " + ec[:150])
@@ -265,6 +288,17 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -
         except Exception:
             pass
     txt = "\n".join(lignes)
+    if len(txt) > maxc:
+        # garder le levier : raccourcir d'abord les lignes de journal (jamais plus de 110 car.)
+        excess = len(txt) - maxc
+        for k in list(range(len(lignes))):
+            if excess <= 0:
+                break
+            if lignes[k].startswith("- 20") and len(lignes[k]) > 90:
+                cut = min(excess, len(lignes[k]) - 90)
+                lignes[k] = lignes[k][:-cut].rstrip() + "…"
+                excess -= cut + 1
+        txt = "\n".join(lignes)
     if len(txt) > maxc:
         txt = txt[:maxc].rsplit("\n", 1)[0]
     return txt

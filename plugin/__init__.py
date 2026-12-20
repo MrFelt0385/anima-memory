@@ -173,8 +173,10 @@ def register(ctx):
                 return None
             if not packet:
                 return None
+            import datetime as _dt
             return {
-                "context": "MÉMOIRE VIVANTE (paquet de réveil, injecté par anima-memory) — "
+                "context": f"Aujourd'hui : {_dt.date.today().isoformat()} (les [J-N] comptent en jours avant aujourd'hui).\n"
+                           "MÉMOIRE VIVANTE (paquet de réveil, injecté par anima-memory) — "
                            "lis-le avant de répondre ; si le paquet est muet sur la question : "
                            "anima_mem action=verifier. Règle de réponse : abstiens-toi seulement si "
                            "le paquet ne contient rien de pertinent ; s'il donne des dates et des "
@@ -204,7 +206,8 @@ def register(ctx):
             except Exception:
                 pass
             logic.set_last_topic(sid, t["slug"])
-            return {"context": "MÉMOIRE (sujet touché, anima-memory) :\n" + mini +
+            import datetime as _dt
+            return {"context": f"MÉMOIRE (sujet touché, anima-memory) — aujourd'hui {_dt.date.today().isoformat()} :\n" + mini +
                       "\nRègle : abstiens-toi seulement si rien de pertinent ici ; sinon calcule/déduis à partir des dates (le fait le plus récent l'emporte)."}
         except Exception as e:
             logger.debug("anima-memory: mention indisponible : %s", e)

@@ -11,7 +11,7 @@ No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
 
 ## What it does
 
-*v0.2.6* adds `emotion_label`, `constellation`, the utility loop (`response_uses_topic` -> `mem.record_recall`), the query-based mini-packet, the crc32 cache, the emotional-charge heat bonus and the `ecarte` (neti neti) line.
+*v0.4.0* (2026-12-20): the v34 bench architecture is in the plugin — `obs_format` shows the relative age `[J-N]` next to the date (it survives truncation), the mini-packet carries **le levier** (today, newest/oldest dated fact, ages, count of facts) and the context tells the reader today's date. Benchmarks: LongMemEval 0.858, LoCoMo 0.265-0.273.
 
 - **First turn of a session** — `pre_llm_call` injects the `mem wake` packet:
   identity header (if `~/.hermes-memory/identity.md` exists), hot topics with
@@ -122,65 +122,66 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
   brief 5.5 ms, verifier 11.5 ms, find 6.3 ms. Wake packet 344 tokens.
 - MEMORY.md migration: 3 887 → 421 characters (22 entries moved into topics).
 
-## What it brings in use (measured, 2026-12-19)
+## What it brings in use (measured, 2026-12-20)
 
-- **Less context spent, every turn.** Before: `MEMORY.md` filled to its 4,000-char
-  cap (98 %) + `USER.md` = ~6,000 chars (~1,500 tokens) injected in *every*
-  request, and a hard ceiling — you had to delete to add. After: `MEMORY.md` is
-  420 chars (~105 tokens) of pointers + `USER.md` (~500 tokens) -> **~600 tokens
-  fixed per request, about -60 %**, plus the **327-token wake packet once per
-  session** and a **<=160-token mini-packet** when a subject is mentioned.
-  A 20-turn session drops from ~30,000 to ~13,200 memory tokens (~-56 %).
-- **28x more memory reachable.** The 11 dated topics of the store weigh
-  113,857 chars (~28,500 tokens) available on demand, against 4,000 capped chars
-  before — with no cap left: a new journal line never overwrites anything.
-- **Memory that wakes on its own** — right topic at the right turn (anchor ->
-  topic, `constellation` adds the most charged line), a return loop
-  (`verifier` / `absence`), deadline alerts, `ecarte` ("Neti neti": the wake
-  packet carries the last rejected/failed line so it is not re-tried), a heat
-  score that follows real use (utility loop) and an emotion label (valence,
-  arousal, stake, salience).
-- **Public benchmarks (deepseek reader, oracle setting).** LongMemEval oracle
-  500 questions: **0.520 -> 0.554** (v7; above Mem0 v1 49 %, below GPT-4o
-  full-context 60.6 %, Zep 71.2 %, Mastra 84.2 %); LoCoMo 1986 questions:
-  **F1 0.209 -> 0.247**. Gains from BM25, dates+time, iterative query expansion,
-  user-assertions-authoritative and most-recent-wins.
-- **Costs:** wake ~46 ms, lexical only (no embedding, no LLM call at wake).
+### Token gains — what the context pays
+- **Fixed block per request**: before, `MEMORY.md` at its 4,000-char cap (98 %) + `USER.md` =
+  ~6,000 chars (~1,500 tokens) injected in *every* request. Now `MEMORY.md` is 430 chars
+  (~110 tokens) of pointers + `USER.md` (~500 tokens) -> **~600 tokens fixed per request
+  (about -60 %)**.
+- **Wake packet 327 tokens once per session** (~39 ms); **mini-packet <= 160 tokens**, only when
+  a subject is really touched (never two turns in a row). A 20-turn session drops from ~30,000 to
+  ~13,200 memory tokens (**-56 %**).
+- **Reader prompts**: v34 feeds the reader a structured context of a few thousand characters
+  (theme + time lever + exact recent sessions + echoes + corner columns) where a full-context
+  baseline must read the whole haystack (3.2M chars over 500 LongMemEval questions). No
+  embeddings, no LLM call at wake.
 
-## Benchmarks (2026-12-19)
+### What it does to memory — capacity and life
+- **11 dated markdown topics = ~52,000 chars (~13,000 tokens)** reachable on demand, against the
+  4,000-char cap before (x13), and **with no cap left**: a new journal line never overwrites
+  anything. Old lines are consolidated off-line (`consolider.py`), the raw detail is archived.
+- **A living memory**: anchor -> topic (`constellation`), heat that follows real use (utility
+  loop), dated absences (`verifier` / `absence`), deadline alerts, `ecarte` ("neti neti"),
+  salience 🔴🟡🟢, TTL on stale state, low-confidence flag, emotion label.
+- **Integrity**: `chain.py` (sha256 hash chain, tamper-evident) and `gen.py` (generation
+  snapshots, bit-exact rollback). Épreuve 60/60 PASS, portable selftest 15/15.
 
-LongMemEval oracle 500 (official judge, deepseek-v4.1-flash): **0.520 (v4) -> 0.734 (v19)**;
-LoCoMo full 1986 (F1): **0.209 -> 0.267 (v18)**. The winning idea: **observational memory
-bi-factor** — compress the history into dated observations (🔴🟡🟢) and add the top BM25
-lines (v16), plus lossless compaction with a three-date model and the hour kept (v18/v19). Full table and
-method: [BENCHMARKS.md](BENCHMARKS.md).
+### What it does to the context — the v34 structure (now in the plugin)
+The same architecture as the bench winner (LongMemEval 0.858):
+- **Le thème** — dated observations (🔴🟡🟢, `[J-N]`) : the whole history, compressed without loss.
+- **Le levier** — the time fulcrum: today's date, the newest/oldest fact and their age in days,
+  the number of dated facts. Now injected by the plugin (today's date prefix + a "Levier" line
+  in the mini-packet, keeping the budget).
+- **La voix fine** — the exact recent text with roles (bench); in Hermes the exact last journal
+  lines and the original message via `mem source`.
+- **Les échos** — the 6 most relevant raw lines (BM25): measured necessary (removing them costs
+  -0.048 F1 on LoCoMo).
+- **Les colonnes d'angle** — the last observations recalled just before the question.
 
-## Why ANIMA — advantages vs other memory systems (2026-12-19)
+### Benchmarks (deepseek-v4.1-flash reader, official judge)
+- **LongMemEval oracle 500 : 0.520 (v4) -> 0.858 (v34, 429/500)** — above the published
+  references: Mastra 84.2 (gpt-4o), Zep 71.2, GPT-4o full-context 60.6, Mem0 v1 49 — **with a
+  flash model**. v34 breakdown: ku .92 · multi-session .75 · assistant .93 · preference .97 ·
+  user .97 · temporal .81.
+- **LoCoMo full 1986 (F1) : 0.209 -> 0.273 (v28 record) / 0.265 (v34)**.
+- 26 versions, each idea tested on the full bench, wins and losses recorded in
+  [BENCHMARKS.md](BENCHMARKS.md).
 
-- **Fewer tokens, every turn.** `MEMORY.md` stays at ~420 chars (10 %) instead of its
-  4,000-char cap: the fixed memory block drops from ~1,500 to ~600 tokens per request
-  (-60 %). Wake packet = 327 tokens once per session, mini-packet <= 160 tokens.
-  A 20-turn session: ~30,000 -> ~13,200 memory tokens (-56 %).
-- **More long-term memory reachable.** 11 dated topics (~114,000 chars, ~28,500 tokens)
-  available on demand vs 4,000 capped chars before (x28), with no cap left — a new
-  journal line never overwrites anything. Old lines are consolidated off-line
-  (`consolider.py`) and the original detail is archived.
-- **A living memory, not a dead index.** Heat follows real use (utility loop), dated
-  absences (`verifier`), deadline alerts, `ecarte` ("neti neti": what was rejected is
-  visible so it is not retried), salience emoji 🔴🟡🟢, `constellation` (an anchor wakes
-  the topic's core line), TTL on stale state, low-confidence flag.
-- **Observational format + bi-factor.** Journal lines are served as dated observations
-  with a priority emoji and relative age `[J-N]`, plus the 6 most relevant raw lines:
-  whole picture + exact detail — the reason LongMemEval went 0.580 -> 0.730.
-- **Zero dependencies, local, private.** Python stdlib only; no embeddings, no LLM call
-  at wake, no cloud server; memory is plain markdown in your Obsidian vault (file over
-  app) — you can read it, edit it, version it with git.
-- **Traceable.** Provenance `[s:...]`, contradictions kept rather than overwritten,
-  archives never deleted.
-- **Benchmarks.** LongMemEval oracle 500: **0.734** (above Zep 71.2 %, GPT-4o
-  full-context 60.6 %, Mem0 v1 49 %); LoCoMo 1986: **0.267 F1**.
-- **LLM-Wiki structure (Karpathy).** `SCHEMA.md` (the librarian's contract), `lint.py`
-  (stale / orphan / overdue checks), index + log + consolidation.
+## Why ANIMA — advantages vs other memory systems (2026-12-20)
+
+- **Score per dollar.** 0.858 with a consumer flash model (deepseek-v4.1-flash, 0.127 $/Mtok in);
+  the published references need gpt-4o (2.5 $/Mtok) for 84.2. Same official judge.
+- **Fewer tokens every turn** (-60 % fixed block, -56 % over a 20-turn session) while **more
+  memory is reachable** (x13, no cap).
+- **Zero dependencies, local, private.** Python stdlib only; no embeddings, no LLM call at wake,
+  no cloud; memory is plain markdown in your Obsidian vault — read it, edit it, git it.
+- **A living memory, not a dead index.** Heat from real use, dated absences, deadline alerts,
+  neti neti, salience 🔴🟡🟢, constellation, emotion label, TTL, confidence flag.
+- **Traceable.** Provenance `[s:...]`, hash chain (tamper-evident), memory generations,
+  bit-exact rollback — épreuve 60/60.
+- **A documented method.** 26 versions, statistical significance (binomial tests) and
+  counterfactual influence measured; every rejection written down.
 
 ## Limits (honest)
 
