@@ -7,24 +7,41 @@ turn, a compact mini-packet when your message touches a known subject, a
 **return loop** when the packet cannot answer (search the store, else record a
 dated *absence*), and **deadline alerts** when time has passed.
 
-No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
+No LLM call, no cloud. The engine is Python 3.10+ stdlib only; embeddings are optional
+(the affinity gate falls back to lexical matching when `sentence_transformers` is absent).
 
 Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`bench/`](bench/README.md)
 
-## At a glance (v0.7.0 — 2026-12-20)
+## At a glance (v0.7.1 — 2026-12-20)
 
 - **LongMemEval oracle 500** (official judge, deepseek-v4.1-flash reader): **0.858** (v34, 429/500) —
   above Mastra's published 84.2 (gpt-4o), Zep 71.2, GPT-4o full-context 60.6, Mem0 v1 49.
-- **LoCoMo full 1986** (F1): **0.273** record (v28) · v34 0.265.
+- **LoCoMo full 1986** (F1): **0.273** record (v28, tied by v32) · v34 0.265.
 - **After a real compaction** (a ≤ 220-word summary): summary alone **0.670** → summary + re-wake
   **0.880** (discordant +22 / −1, McNemar p < 0.0001). After a total erasure: 0.100 → 0.860.
+- **Live-memory comprehension bench** (6 dated questions, 7 expected facts, flash reader): mini-packet
+  **2/7 → 6/7** on the live store after the v0.7.1 fixes, 6/7 on the frozen corpus; wake packet 2/7
+  (it is an index), raw-journal RAG 2/7.
 - **Cache** `topics()` ×118 (11 topics) to ×156 (1000 topics); **dated corrections** 0/12 → 12/12.
 - **Context cost**: ~615 fixed tokens per request (−58 %), wake 327 tokens once per session,
-  mini-packet ≤ 160 tokens when a topic is touched.
+  mini-packet ≤ 260 tokens when a topic is touched.
 - **Memory reachable**: 11 dated topics ≈ 52 000 chars (~13 000 tokens), ×13 the old 4 000-char cap,
   no cap. Épreuve 64/64, portable selftest 15/15.
 
 ## What it does
+
+*v0.7.1* (2026-12-20): **the packet carries the facts.** Cuts land on a sentence or clause boundary
+(never mid-word or on an em dash: « début décemb… » no longer loses the 30/11-06/12 window); journal
+lines are selected by IDF over the topic's own lines plus a 6-letter stem match (calculs ≈ calculé);
+when the message only names the topic, the packet is a *briefing* — the `## État` paragraph, the latest
+line and the most charged line; one **inter-subject link** is added (a fact from a neighbour in
+`liens.json`, reduced to its loaded clause, e.g. `Lié (bf3-app, 2026-09-12) : base tests AURORE 1588`);
+deadline alerts carry the topic title; the affinity gate accepts the lexically dominant topic when its
+affinity is ≥ 0.80 and in the top 3 (and the best-affinity topic at ≥ 0.82 if it is a lexical candidate);
+dated-correction detection is limited to the last 3 lines and to real markers (Correction / CORRIGÉ /
+RECTIFICATIF / erratum / démenti at the head of the line); `topic_budget_tokens` 160 → 260 (≈ 780 chars);
+the constellation line is reserved in the budget and only added on an anchor hit. Reference reader for
+all new benches: deepseek-v4.1-flash (the local MiniCPM5-2B reader is retired — too weak).
 
 *v0.7.0* (2026-12-20): no relevant topic stays silent — an anchor word (« Chronolex », « prud'homale »)
 triggers the mini-packet even without any lexical overlap, and deadlines within `deadline_horizon_days`
@@ -41,10 +58,12 @@ alone **0.670 (67/100)**, summary + re-wake **0.880 (88/100)**, discordant +22 /
   identity header (if `~/.hermes-memory/identity.md` exists), hot topics with
   their next step, open topics, deadline alerts (~327 tokens, configurable).
 - **Following turns** — if the user message touches a known topic (lexical
-  IDF score ≥ 2.0), a **mini-packet** is injected: title + age, the **time
-  levier** (newest/oldest dated fact, their ages, count of facts), next step,
-  up to two dated journal lines with `[J-N]` next to the date, deadline alert
-  (≤ 160 tokens). Never the same topic two turns in a row; short messages trigger nothing.
+  IDF score ≥ 2.0, or the optional affinity gate), a **mini-packet** is injected:
+  title + age, next step, the `## État` paragraph and the most relevant or most
+  recent dated journal lines with `[J-N]` next to the date, the **time levier**
+  (newest/oldest dated fact, their ages, count of facts) and one inter-subject
+  link, deadline alert (≤ 260 tokens). Never the same topic two turns in a row;
+  short messages trigger nothing.
 - **After compaction (v0.4.1)** — `post_compaction` marks the session; the next
   `pre_llm_call` re-injects the wake packet (« rappel après compaction »).
   `prune_tool_results` (tool output only) does not trigger it.
@@ -57,6 +76,10 @@ alone **0.670 (67/100)**, summary + re-wake **0.880 (88/100)**, discordant +22 /
   the earlier line is obsolete. Bench (12 scenarios, flash reader): without it 0/12, with it 12/12.
 - **Anchored topics (v0.7.0)** — a topic anchor found in the message (constellation) activates the
   topic even without any word in common; the wake carries an agenda of deadlines in ≤ 7 days.
+- **Facts that land (v0.7.1)** — the packet carries the state paragraph and the right lines,
+  cuts on sentences, links a fact from a neighbour topic, names the topic in deadline
+  alerts, and tolerates two measured borderline messages (« Et AURORE ? »,
+  « Revenons à la mémoire de Hermes. »). Live-memory bench: 2/7 → 6/7.
 - **Always anchored (v0.5.0)** — a due deadline is pushed once per session
   (~40 tokens) ; after 8 turns without a topic hit, a « fil de veille » recalls
   the topics touched in the session (~30 tokens) ; every 20 turns a micro-rappel
@@ -134,13 +157,15 @@ by hand. Copy `examples/topics/demo-projet.md` there to try immediately.
 - `wake_budget_tokens` (int, 450) — wake packet budget.
 - `mem_script` (str, "") — path to `mem.py` (empty = `~/.hermes-memory/mem.py`).
 - `inject_topic_on_mention` (bool, true) — mini-packet on topic mention.
-- `topic_budget_tokens` (int, 160) — mini-packet budget.
+- `topic_budget_tokens` (int, 260) — mini-packet budget.
 - `topic_threshold` (float, 2.0) — IDF score needed to trigger it.
 - `auto_capture_decisions` (bool, true) — capture `Décision : …` lines.
 - `reinject_after_compaction` (bool, true) — re-inject the wake packet on the turn after a compaction.
 - `reanchor_every_turns` (int, 20; 0 = off) — periodic micro-rappel.
 - `push_due_deadlines` (bool, true) — push a due deadline once per session.
 - `fil_de_veille_gap` (int, 8; 0 = off) — « fil de veille » after N turns without a topic hit.
+- `inject_on_anchor` (bool, true) — a topic anchor in the message serves its mini-packet without any shared word.
+- `deadline_horizon_days` (int, 7) — deadlines within N days appear once in the wake agenda.
 
 ## Integrity tools
 
@@ -255,8 +280,9 @@ The same architecture as the bench winner (LongMemEval 0.858):
   the published references need gpt-4o (2.5 $/Mtok) for 84.2. Same official judge.
 - **Fewer tokens every turn** (-60 % fixed block, -56 % over a 20-turn session) while **more
   memory is reachable** (x13, no cap).
-- **Zero dependencies, local, private.** Python stdlib only; no embeddings, no LLM call at wake,
-  no cloud; memory is plain markdown in your Obsidian vault — read it, edit it, git it.
+- **Zero required dependencies, local, private.** Python stdlib only; the affinity gate uses
+  sentence_transformers + multilingual-e5-small if installed, and is skipped (lexical only) otherwise;
+  no LLM call at wake, no cloud; memory is plain markdown in your Obsidian vault — read it, edit it, git it.
 - **A living memory, not a dead index.** Heat from real use, dated absences, deadline alerts,
   neti neti, salience 🔴🟡🟢, constellation, emotion label, TTL, confidence flag.
 - **Traceable.** Provenance `[s:...]`, hash chain (tamper-evident), memory generations,

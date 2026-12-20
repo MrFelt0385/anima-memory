@@ -652,7 +652,7 @@ def cmd_verifier(question: str, sujet: str = "", budget: int = 900) -> str:
             out.append(f"   · {s[:220]}")
         e = t.get("echeance") or ""
         if e and age_days(e) > 0:
-            out.append(f"   Alerte : échéance {e} DÉPASSÉE, aucune trace de résolution")
+            out.append(f"   Alerte : « {t['title']} » — échéance {e} DÉPASSÉE, aucune trace de résolution")
         if t.get("fraicheur", 0) > 30:
             out.append(f"   ⚠ état ancien ({int(t['fraicheur'])} j) : à revérifier avant d'affirmer "
                        f"— `mem source {t['slug']}` ou une source vivante")

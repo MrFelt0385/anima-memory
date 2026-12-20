@@ -53,3 +53,9 @@ python3 bench_compaction.py 100  # after-compaction paired bench
 Python 3.10+ (stdlib for the bench itself; the official LME judge uses `openai` + `backoff`).
 
 Note: a few probe scripts carry the author's machine path `/Users/you/...` — adapt it to yours.
+
+## Not included — the live-memory harness
+
+The live-memory comprehension numbers (v0.7.1 section of BENCHMARKS.md) come from the author's
+private harness (`epreuve_anima.py`, `banc_v07_deepseek.py`): it replays the author's real dated
+topics, so it is not published here. Every other bench cited above is in this folder.

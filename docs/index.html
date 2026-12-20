@@ -37,14 +37,16 @@
     <div class="kpi"><b>0.273</b><span>LoCoMo full 1986, F1 (best run)</span></div>
     <div class="kpi"><b>0.88 vs 0.67</b><span>after a real compaction (summary): with vs without the re-wake</span></div>
     <div class="kpi"><b>327 tok</b><span>wake packet, once per session (~39 ms)</span></div>
+    <div class="kpi"><b>6/7</b><span>live-memory bench, mini-packet after v0.7.1 (2/7 before)</span></div>
   </div>
 
   <h2>What it does</h2>
   <ul>
     <li><b>Wake packet</b> — first turn of a session: today's date, identity, hot topics and their
     next step, deadline alerts (327 tokens).</li>
-    <li><b>Mini-packet</b> — when your message touches a known topic: title, time levier
-    (newest/oldest dated fact, ages, count), next step, two dated journal lines (≤ 160 tokens).</li>
+    <li><b>Mini-packet</b> — when your message touches a known topic: title, next step, the
+    <code>## État</code> paragraph, the most relevant or recent dated lines, time levier
+    (newest/oldest dated fact, ages, count) and one inter-subject link (≤ 260 tokens).</li>
     <li><b>After compaction</b> — <code>post_compaction</code> marks the session and the next turn
     re-injects the wake packet.</li>
     <li><b>Always anchored</b> — due deadlines pushed once per session, a <i>fil de veille</i> after
@@ -54,6 +56,9 @@
     shares no word with it (bench: 0/12 → 12/12).</li>
     <li><b>Nothing stays silent (v0.7.0)</b> — a topic <i>anchor</i> triggers it without any shared
     word; deadlines within 7 days appear in the wake agenda.</li>
+    <li><b>The packet carries the facts (v0.7.1)</b> — sentence-safe cuts, IDF + stem line selection
+    (<i>briefing</i> when the message only names the topic), inter-subject links, topic title in
+    deadline alerts, wider affinity gate, stricter dated corrections. Live-memory bench 2/7 → 6/7.</li>
     <li><b>Living memory</b> — heat from real use, dated absences, <i>neti neti</i>, salience
     🔴🟡🟢, constellation, emotion label, TTL, confidence.</li>
     <li><b>Traceable</b> — provenance <code>[s:…]</code>, sha256 hash chain, memory generations,
@@ -65,7 +70,9 @@
     <li>Fixed block: ~600 tokens per request instead of ~1,500 (<b>−60 %</b>).</li>
     <li>20-turn session: ~13,200 memory tokens instead of ~30,000 (<b>−56 %</b>).</li>
     <li>More memory reachable: 11 topics ≈ 52,000 chars (~13,000 tokens), x13 the old cap, no cap.</li>
-    <li>Zero dependencies: Python stdlib only, no embeddings, no LLM at wake, plain markdown in your vault.</li>
+    <li>Zero required dependencies: Python stdlib only; the optional affinity gate uses
+    sentence-transformers + multilingual-e5-small when installed (lexical fallback otherwise); no LLM
+    call at wake; plain markdown in your vault.</li>
   </ul>
 
   <h2>Install</h2>
@@ -80,7 +87,7 @@ python3 selftest.py        # 15/15</pre>
     <a href="https://github.com/MrFelt0385/anima-memory#readme">README</a>
     <a href="https://github.com/MrFelt0385/anima-memory/blob/main/BENCHMARKS.md">BENCHMARKS.md</a>
     <a href="https://github.com/MrFelt0385/anima-memory/releases">Releases</a>
-    <a href="https://mrFelt0385.github.io/anima-memory/">Site</a>
+    <a href="https://mrfelt0385.github.io/anima-memory/">Site</a>
   </div>
 
   <footer>MIT — François Bernabé (ORCID 0009-0000-1482-3137). 32 versions measured on public benches,

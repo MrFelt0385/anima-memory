@@ -6,7 +6,7 @@ Wires Hermes' turn lifecycle to the living memory `mem` (~/.hermes-memory/mem.py
   injects the ``mem wake`` packet (L0 identity + hot/open topics + échéance
   alerts). One-shot: resumed sessions and later turns get nothing.
 - tool ``anima_mem``: structured access to the mem commands (wake, brief,
-  verifier, absence, echeance, find, resume, touch, next, decide, hot, tiers).
+  verifier, source, absence, echeance, find, resume, touch, next, decide, hot, tiers).
   The logic and the store stay in mem.py — this plugin only routes Hermes to them.
 
 Every failure is fail-open: a missing mem.py or a broken topic never blocks a turn.
@@ -28,6 +28,7 @@ ANIMA_MEM_SCHEMA = {
     "description": (
         "Mémoire vivante ANIMA (mem). Actions : wake (paquet de réveil), brief, "
         "verifier (boucle retour : le magasin cherche quand le paquet ne sait pas), "
+        "source (suivre une référence [s:…] jusqu'au message d'origine), "
         "absence (noter un « vérifié, aucune trace » daté), echeance (date AAAA-MM-JJ, "
         "« - » retire ; alerte au wake une fois dépassée), find, resume, touch, next, "
         "decide, hot, tiers. Règle : paquet muet → verifier ; aucune ligne ne répond → absence."
@@ -228,7 +229,8 @@ def register(ctx):
                     proches = [d_ for d_ in dues0 if (d_.get("days") is not None and d_["days"] >= 0)]
                     if proches:
                         agenda = ("\n⏳ Échéances proches : " + " ; ".join(
-                            f"{d_['slug']} — {d_['echeance']} (dans {d_['days']} j)" for d_ in proches[:5]))
+                            f"{d_.get('title') or d_['slug']} ({d_['slug']}) — {d_['echeance']} (dans {d_['days']} j)"
+                            for d_ in proches[:5]))
             except Exception:
                 pass
             _state_save(st)
@@ -285,6 +287,7 @@ def register(ctx):
                 hits = logic.match_topics_gated(mem, msg, max_n=1)
             hit_slug = hits[0][1]["slug"] if hits and hits[0][0] >= cfg_float("topic_threshold", 2.0) else ""
             t_hit = hits[0][1] if hit_slug else None
+            via_ancre = False
             if not hit_slug and cfg_bool("inject_on_anchor", True):
                 # Complexe constellé (Jung) : une ancre du sujet suffit à l'activer, même sans
                 # aucun mot commun avec la question (ex. « Chronolex », « prud'homale »).
@@ -293,6 +296,7 @@ def register(ctx):
                     if cons_l:
                         t_hit = cons_l[0][0]
                         hit_slug = t_hit["slug"]
+                        via_ancre = True
                 except Exception:
                     pass
             # (3) Échéance en direct : une date-limite tombe pendant la session -> poussée au tour
@@ -307,7 +311,7 @@ def register(ctx):
                     _state_save(st)
                     import datetime as _dt
                     line = "⏰ Échéance (le temps parle) : " + " ; ".join(
-                        f"{d_['slug']} — {d_['echeance']}"
+                        f"{d_.get('title') or d_['slug']} ({d_['slug']}) — {d_['echeance']}"
                         + (f" (dans {d_['days']} j)" if d_.get("days") is not None and d_["days"] >= 0
                            else (f" (DÉPASSÉE depuis {-d_['days']} j)" if d_.get("days") is not None else ""))
                         + (f" — {d_['nxt']}" if d_.get("nxt") else "")
@@ -319,13 +323,17 @@ def register(ctx):
             # (2bis) Mini-paquet du sujet touché.
             if hit_slug and logic.get_last_topic(sid) != hit_slug:
                 t = t_hit
-                mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 160)), query=msg)
-                try:  # complexe constellé (Jung) : l'indice (ancre) active la ligne cœur du sujet
-                    cons = logic.constellation(mem, msg)
-                    if cons and cons[0][0].get("slug") == t["slug"] and cons[0][1] not in mini:
-                        mini += f"\nComplexe constellé (indice « {cons[0][3]} », charge {cons[0][2]}) : {cons[0][1][:220]}"
-                except Exception:
-                    pass
+                mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 260)),
+                                               query=msg, reserve_chars=240 if via_ancre else 0)
+                if via_ancre:
+                    try:  # complexe constellé (Jung) : l'indice (ancre) active la ligne cœur du sujet
+                        cons = logic.constellation(mem, msg)
+                        if cons and cons[0][0].get("slug") == t["slug"]:
+                            coeur = logic._coupe_phrase(cons[0][1], 200)
+                            if coeur not in mini:
+                                mini += f"\nComplexe constellé (indice « {cons[0][3]} », charge {cons[0][2]}) : {coeur}"
+                    except Exception:
+                        pass
                 logic.set_last_topic(sid, t["slug"])
                 touched = dict(s.get("touched") or {})
                 touched[t["slug"]] = s["turn"]

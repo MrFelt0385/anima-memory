@@ -9,6 +9,7 @@ import math
 import os
 import re
 import threading
+from pathlib import Path
 
 STOP = {"voir", "vois", "voyons", "let", "go", "stp", "svp", "plait", "plaît", "check", "test", "tests","fais", "faut", "veux", "veux", "peux", "dois", "sais", "vois", "viens", "mets", "prends", "donne", "parle", "dis", "dire", "allez", "voila", "voilà", "merci", "alors", "okii", "okay",
     "dans", "pour", "avec", "quoi", "quel", "quelle", "quels", "quelles", "comment",
@@ -18,7 +19,28 @@ STOP = {"voir", "vois", "voyons", "let", "go", "stp", "svp", "plait", "plaît", 
     "leur", "leurs", "même", "aussi", "plus", "moins", "sans", "sous", "chez", "vers",
     "peut", "doit", "être", "avoir", "était", "sera", "sais", "bien", "très", "toujours",
     "jamais", "rien", "donc", "voilà", "oui", "non", "merci", "salut", "bonjour",
+    "doivent", "devoir", "peuvent", "veulent", "vouloir", "savoir", "après", "avant",
+    "selon", "ainsi", "faites", "faits", "celui", "celle", "ceux", "celles", "dont", "lors",
 }
+
+_PHRASE_SEPS = (". ", " ; ", "; ", " · ", ", ")
+
+
+def _coupe_phrase(s: str, maxc: int) -> str:
+    """Coupe à la DERNIÈRE fin de phrase ou de clause avant maxc — jamais en plein mot
+    ni au milieu d'un groupe (leçon du banc : « début décemb… » perdait la fenêtre 30/11-06/12).
+    Les tirets cadratins et deux-points ne sont pas des frontières : on ne coupe pas dessus."""
+    s = (s or "").strip()
+    if maxc <= 0 or len(s) <= maxc:
+        return s
+    head = s[:max(1, maxc - 2)]
+    k = max((head.rfind(sep) for sep in _PHRASE_SEPS), default=-1)
+    if k >= int(maxc * 0.45):
+        return head[:k + 1].rstrip() + " …"
+    k = head.rfind(" ")
+    if k > int(maxc * 0.3):
+        head = head[:k]
+    return head.rstrip() + "…"
 
 _DECISION_RE = re.compile(
     r"(?im)^\s*(?:[-*\u2022]\s*)?(?:\*\*)?(?:d[ée]cision|d[ée]cid[ée]|ent[ée]rin[ée]|retenu)"
@@ -26,9 +48,9 @@ _DECISION_RE = re.compile(
 )
 
 _CORR_RE = re.compile(
-    r"\b(correction|corrig[ée]e?s?|d[ée]menti|infirm[ée]e?s?|annul[ée]e?s?|remplac[ée]e?s?|"
-    r"faux|fausse|erron[ée]e?s?|finalement|en fait|rectifi[ée]e?s?|actualis[ée]e?s?|"
-    r"mis à jour|mise à jour|d[ée]sormais)\b", re.I)
+    r"^(?:-\s*)?\d{4}-\d{2}-\d{2}\s*[—–-]?\s*([^:.\n]{0,50}?)\b"
+    r"(correction|corrig[ée]e?s?|rectificatif|erratum|d[ée]menti)\b", re.I)
+_CORR_WINDOW = 3  # une correction ne compte que dans les 3 dernières lignes du journal
 
 _lock = threading.Lock()
 _state: dict[str, dict] = {}
@@ -105,20 +127,18 @@ def match_topics(mem, text: str, max_n: int = 3):
 _EMB = {}
 
 
-def affinite(mem, text: str):
-    """Signal d'affinité (embeddings e5-small) : (slug, similarité) ou None si indisponible.
-
-    L'intuition comme porte : le thème est « senti » avant toute similarité lexicale.
-    Modèle chargé une fois par processus, vecteurs des sujets mémorisés tant que
-    leur signature (slug, last_touch, longueur du corps) ne change pas."""
+def affinites(mem, text: str):
+    """Similarités d'affinité (embeddings e5-small) pour TOUS les sujets : [(slug, sim)] trié,
+    [] si indisponible. Modèle chargé une fois par processus, vecteurs des sujets mémorisés
+    tant que leur signature (slug, last_touch, corps) ne change pas."""
     try:
         from sentence_transformers import SentenceTransformer
     except Exception:
-        return None
+        return []
     try:
         ts = topics(mem)
         if not ts:
-            return None
+            return []
         import zlib
         key = tuple((t["slug"], t.get("last_touch") or "", zlib.crc32((t.get("body") or "").encode("utf-8"))) for t in ts)
         if _EMB.get("key") != key:
@@ -131,33 +151,52 @@ def affinite(mem, text: str):
                          "topics": ts, "V": st.encode(docs, normalize_embeddings=True)})
         q = _EMB["model"].encode([f"query: {text}"], normalize_embeddings=True)[0]
         sims = _EMB["V"] @ q
-        j = int(sims.argmax())
-        return _EMB["slugs"][j], float(sims[j])
+        return sorted(((sl, float(s)) for sl, s in zip(_EMB["slugs"], sims)), key=lambda x: -x[1])
     except Exception:
-        return None
+        return []
+
+
+def affinite(mem, text: str):
+    """Signal d'affinité (embeddings e5-small) : (slug, similarité) ou None si indisponible."""
+    a = affinites(mem, text)
+    return a[0] if a else None
 
 
 def match_topics_gated(mem, text: str, max_n: int = 3):
     """match_topics derrière une porte d'affinité (mesurée : 10/11 top-1, 0/6 faux positifs).
 
-    Règle : accepté si sim ≥ 0.845 · ou si sim ≥ 0.84 ET accord avec le lexical ;
-    sinon abstention (le verifier / la recherche prendront le relais). Sans modèle
-    d'embeddings disponible : comportement lexical inchangé."""
-    hits = match_topics(mem, text, max_n)
-    aff = affinite(mem, text)
-    if aff is None:
+    Règle d'origine : accepté si sim ≥ 0.845 · ou si sim ≥ 0.84 ET accord avec le lexical.
+    Ajout 20/12 (2 questions réelles muettes malgré le bon sujet) :
+      · le sujet lexicalement dominant (score ≥ 4) est accepté si sa similarité est ≥ 0.80
+        et qu'il est dans les 3 premiers en affinité — ex. « Et AURORE ? » → bf3-aurore 0.8095 ;
+      · le meilleur sujet d'affinité est accepté si sim ≥ 0.82 et qu'il figure dans les
+        candidats lexicaux — ex. « Revenons à la mémoire de Hermes. » → hermes-memoire 0.8281.
+    Sinon abstention (le verifier / la recherche prennent le relais). Sans embeddings : lexical."""
+    hits = match_topics(mem, text, max(max_n, 5))
+    aff = affinites(mem, text)
+    if not aff:
         return hits
-    slug, sim = aff
-    if sim >= 0.845 or (sim >= 0.84 and hits and hits[0][1].get("slug") == slug):
-        t = next((h[1] for h in hits if h[1].get("slug") == slug), None)
-        if t is None:
-            t = next((x for x in _EMB.get("topics", []) if x.get("slug") == slug), None)
-        if t is None:
-            return hits
-        s = max([h[0] for h in hits if h[1].get("slug") == slug], default=2.1)
-        ordered = [(max(s, 2.1), t)] + [h for h in hits if h[1].get("slug") != slug]
-        return ordered[:max_n]
-    return []
+    top_slug, top_sim = aff[0]
+    dsim = dict(aff)
+    accept = ""
+    if top_sim >= 0.845 or (top_sim >= 0.84 and hits and hits[0][1].get("slug") == top_slug):
+        accept = top_slug
+    elif hits and hits[0][0] >= 4.0:
+        lex_slug = hits[0][1].get("slug")
+        if dsim.get(lex_slug, 0.0) >= 0.80 and lex_slug in [s for s, _ in aff[:3]]:
+            accept = lex_slug
+    if not accept and top_sim >= 0.82 and any(h[1].get("slug") == top_slug for h in hits):
+        accept = top_slug
+    if not accept:
+        return []
+    t = next((h[1] for h in hits if h[1].get("slug") == accept), None)
+    if t is None:
+        t = next((x for x in _EMB.get("topics", []) if x.get("slug") == accept), None)
+    if t is None:
+        return hits
+    s = max([h[0] for h in hits if h[1].get("slug") == accept], default=2.1)
+    ordered = [(max(s, 2.1), t)] + [h for h in hits if h[1].get("slug") != accept]
+    return ordered[:max_n]
 
 
 _EMO_POS = {"merci", "parfait", "super", "bien", "réussi", "reussie", "gagné", "gagne", "validé", "valide",
@@ -284,7 +323,8 @@ def echeances_dues(mem, announced=None, horizon_days: int = 0) -> list:
                     dd = (_d.date(int(e[:4]), int(e[5:7]), int(e[8:10])) - today).days
                 except Exception:
                     dd = None
-                out.append({"slug": t.get("slug"), "echeance": e,
+                out.append({"slug": t.get("slug"), "title": t.get("title") or t.get("slug"),
+                            "echeance": e,
                             "nxt": (t.get("nxt") or "").strip()[:120], "days": dd})
         return sorted(out, key=lambda x: x["echeance"])
     except Exception:
@@ -310,95 +350,263 @@ def micro_rappel(mem, max_n: int = 4) -> str:
         return ""
 
 
-def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "") -> str:
-    """Compact per-turn context for one topic (bounded, never the whole body).
+def _topic_name_words(t: dict) -> set:
+    return set(re.findall(r"\w+", f"{t.get('slug') or ''} {t.get('title') or ''}".lower()))
 
-    Si `query` est fourni : les deux lignes de journal les plus en rapport avec la
-    question sont servies (même nombre, même budget) au lieu des deux dernières."""
-    maxc = int(budget_tokens * 3.2)
+
+def _journal_relevance(journal: list, query: str, t: dict) -> list:
+    """Score de pertinence de chaque ligne de journal pour la question : IDF sur les lignes
+    + rapprochement par racine de 6 lettres (calculs ≈ calculé, corriger ≈ correction).
+    Les mots du nom du sujet (slug/titre) sont ignorés : ils désignent le sujet, pas la question.
+    Retourne [0.0] * N quand la question ne porte aucun mot informatif (briefing)."""
+    N = len(journal)
+    if not N or not (query or "").strip():
+        return [0.0] * N
+    qw = [w for w in dict.fromkeys(words(query)) if w not in _topic_name_words(t)]
+    if not qw:
+        return [0.0] * N
+    toks = [set(re.findall(r"\w+", l.lower())) for l in journal]
+    stems = [{w[:6] for w in tk if len(w) >= 6} for tk in toks]
+    out = []
+    for i in range(N):
+        sc = 0.0
+        for w in qw:
+            df = sum(1 for tk in toks if w in tk)
+            if df == 0 and len(w) >= 6:
+                df = sum(1 for st in stems if w[:6] in st)
+            if df == 0:
+                continue
+            idf = math.log(1 + N / (1 + df))
+            if w in toks[i]:
+                sc += idf
+            elif len(w) >= 6 and w[:6] in stems[i]:
+                sc += 0.6 * idf
+        out.append(sc)
+    return out
+
+
+def etat_extrait(t: dict, maxc: int = 170) -> str:
+    """Premier paragraphe de la section « ## État » du sujet, ou le paragraphe qui commence par
+    « État » — la synthèse tenue par l'humain, servie au briefing quand le message ne fait que
+    nommer le sujet. Jamais coupée en plein mot."""
+    body = t.get("body") or ""
+    m = re.search(r"^##\s*[ÉE]tat[^\n]*\n(.*?)(?=^##\s|\Z)", body, re.M | re.S)
+    if not m:
+        return ""
+    paras = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n", m.group(1)) if p.strip()]
+    if not paras:
+        return ""
+    pick = ""
+    for p in paras:
+        plain = re.sub(r"^[\s*>#*-]+", "", p.replace("**", "").replace("`", "")).strip()
+        if plain.lower().startswith("état"):
+            pick = plain
+            break
+    if not pick:
+        pick = re.sub(r"^[\s*>#*-]+", "", paras[0].replace("**", "").replace("`", "")).strip()
+    return _coupe_phrase(pick, maxc)
+
+
+def _voisins_liens(mem, slug: str) -> list:
+    """Voisins du sujet dans liens.json (similarité, ordre décroissant).
+    Repli : ordre des sujets. [] si le fichier est absent."""
+    try:
+        import json as _j
+        base = Path(getattr(mem, "__file__", "") or "").parent
+        p = base / "liens.json"
+        if not p.exists():
+            return []
+        d = _j.loads(p.read_text(encoding="utf-8"))
+        return [v[0] for v in (d.get(slug) or []) if isinstance(v, list) and v]
+    except Exception:
+        return []
+
+
+def liens_inter_sujets(mem, t: dict, query: str = "", max_n: int = 1, maxc: int = 130) -> list:
+    """Liens inter-sujets (source→sink) : une ligne de journal d'un AUTRE sujet — pris parmi les
+    voisins du sujet dans liens.json — qui cite celui-ci (nom ou ancre) ET recoupe la question,
+    réduite à sa clause porteuse. Ex. pour AURORE : « Lié (bf3-app, 2026-09-12) : base tests
+    AURORE 1588 ». Classement : voisin le plus proche, clause courte (un fait, pas une phrase
+    de contexte), chiffres d'abord, date la plus récente."""
+    try:
+        ts = topics(mem)
+        keys = [w for w in _topic_name_words(t) if len(w) >= 5 and w not in STOP]
+        keys += [str(a).strip().lower() for a in (t.get("ancres") or [])
+                 if re.fullmatch(r"[\w'’-]{4,}", str(a).strip().lower())]
+        keys = list(dict.fromkeys(keys))[:8]
+        if not keys:
+            return []
+        # mot de tête du titre (« mémoire » pour hermes-memoire, « aurore » pour bf3-aurore) :
+        # un lien qui le porte parle vraiment du sujet, pas d'une mention en passant.
+        tete = next((w for w in re.findall(r"\w+", (t.get("title") or "").lower())
+                     if len(w) >= 5 and w not in STOP), "")
+        qw = set(words(query))
+        ordre = {s: i for i, s in enumerate(_voisins_liens(mem, t.get("slug") or ""))}
+        cands = []
+        for o in ts:
+            if o.get("slug") == t.get("slug"):
+                continue
+            lignes = [x.strip() for x in (o.get("body") or "").splitlines() if x.strip().startswith("- 20")]
+            for l in lignes[-60:]:
+                ll = l.lower()
+                hit = next((k for k in keys if re.search(r"\b" + re.escape(k) + r"\b", ll)), "")
+                if not hit:
+                    continue
+                if qw and not (qw & set(re.findall(r"\w+", ll))):
+                    continue
+                morceaux = [c.strip() for c in re.split(r"\s*[;·]\s*|(?<=\.)\s+", l) if c.strip()]
+                cl = next((c for c in morceaux if re.search(r"\b" + re.escape(hit) + r"\b", c.lower())), l)
+                cl = cl.lstrip("- ").strip()
+                cl = re.sub(r"^(?:(?:\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})\s*[—–-]?\s*)+", "", cl).strip()
+                if len(cl) < 20:
+                    continue
+                d = l[2:12] if re.match(r"^-?\s*\d{4}-\d{2}-\d{2}", l) else ""
+                rang = ordre.get(o.get("slug"), 99)
+                if ordre and rang == 99:  # liens.json présent : seuls les voisins déclarés comptent
+                    continue
+                cands.append({"rang": rang, "d": d, "slug": o.get("slug"),
+                              "cl": cl, "long": len(cl) > 120,
+                              "tete": 1 if tete and tete in cl.lower() else 0,
+                              "chiffres": len(re.findall(r"\d", cl)),
+                              "hits": len(qw & set(re.findall(r"\w+", ll)))})
+        cands.sort(key=lambda x: x["d"], reverse=True)
+        cands.sort(key=lambda x: (x["rang"], x["long"], -x["tete"], -x["chiffres"], -x["hits"]))
+        out, seen = [], set()
+        for c in cands:
+            if (c["slug"], c["cl"][:50]) in seen or not c["cl"]:
+                continue
+            seen.add((c["slug"], c["cl"][:50]))
+            out.append(f"Lié ({c['slug']}{', ' + c['d'] if c['d'] else ''}) : {_coupe_phrase(c['cl'], maxc)}")
+            if len(out) >= max_n:
+                break
+        return out
+    except Exception:
+        return []
+
+
+def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "",
+                      reserve_chars: int = 0) -> str:
+    """Mini-paquet par tour pour un sujet (borné, jamais tout le corps).
+
+    · question avec des mots informatifs → les 2 lignes de journal les plus pertinentes
+      (IDF sur les lignes + racine de 6 lettres) ;
+    · message qui nomme seulement le sujet → briefing : état du sujet + dernière ligne
+      + ligne la plus chargée (saillance) ;
+    · liens inter-sujets : un fait d'un autre sujet qui cite celui-ci et recoupe la question ;
+    · coupes toujours à la phrase ou au mot (jamais « début décemb… ») ;
+    · l'échéance dépassée porte le nom du sujet ; la correction datée l'emporte.
+    `reserve_chars` : place gardée pour un bloc ajouté par l'appelant (ligne du complexe constellé)."""
+    maxc = int(budget_tokens * 3.0) - max(0, int(reserve_chars))
     age = mem.age_label(t["age"]) if hasattr(mem, "age_label") else f"{int(t.get('age', 0))} j"
-    lignes = [f"[{t['addr']}] {t['title']} ({t.get('tier', '')}, il y a {age})"]
-    nxt = (t.get("nxt") or "").strip()
-    if nxt:
-        lignes.append(f"Prochain pas : {nxt[:140]}")
     journal = [l.strip() for l in (t.get("body") or "").splitlines() if l.strip().startswith("- 20")]
     emo = [emotion_label(l)["saillance"] for l in journal]
-    sel_idx = list(range(len(journal)))[-2:]
-    if query and journal:
-        qw = {w for w in re.findall(r"\w+", query.lower()) if len(w) >= 4}
-        if qw:
-            def _hit(i):
-                return len(qw & set(re.findall(r"\w+", journal[i].lower())))
-            scored = sorted(range(len(journal)), key=lambda i: (-_hit(i), -emo[i], -i))
-            keep = [i for i in scored[:2] if _hit(i) > 0]
-            if keep:
-                sel_idx = sorted(keep)
-            # aucun mot en commun : on reste sur les deux dernières (l'émotion seule ramenait de vieilles
-            # lignes à pic — ex. « V0a REFUSÉE » — au lieu de l'état courant), cf. note §19.
-        # sans requête : les deux dernières aussi
-    # La dernière correction datée du journal est toujours servie : sinon une question dont les
-    # mots ne recoupent pas la ligne de correction ne verrait que l'ancienne valeur (périmée).
+    scores = _journal_relevance(journal, query, t)
+    briefing = not (journal and scores and max(scores) > 0)
+    sel_idx = []
     if journal:
-        for _ci in range(len(journal) - 1, -1, -1):
+        if briefing:
+            dernier = len(journal) - 1
+            chaud = max(range(len(journal)), key=lambda i: (emo[i], i))
+            if chaud == dernier and len(journal) >= 2:  # la plus chargée est déjà la dernière
+                chaud = max(range(dernier), key=lambda i: (emo[i], i))
+            sel_idx = sorted({dernier, chaud})
+        else:
+            ranked = sorted(range(len(journal)), key=lambda i: (-scores[i], -emo[i], -i))
+            sel_idx = sorted(i for i in ranked[:2] if scores[i] > 0)
+    # La dernière correction datée du journal (3 dernières lignes seulement : « mise à jour » ou
+    # « corrigé » dans une ligne d'avancement n'est pas une correction de fait) est toujours servie.
+    if journal:
+        for _ci in range(len(journal) - 1, max(-1, len(journal) - 1 - _CORR_WINDOW), -1):
             if _CORR_RE.search(journal[_ci]):
                 if _ci not in sel_idx:
                     sel_idx = sorted((sorted(sel_idx)[1:] if len(sel_idx) >= 2 else sel_idx) + [_ci])
                 break
+
+    B = []  # [priorité, texte, longueur mini si le bloc accepte une coupe]
+
+    def add(prio, texte, mini=0):
+        if texte:
+            B.append([prio, texte, mini])
+
+    add(99, f"[{t['addr']}] {t['title']} ({t.get('tier', '')}, {age})")
+    e = t.get("echeance") or ""
+    try:
+        if e and mem.age_days(e) > 0:
+            add(98, f"Alerte : « {t['title']} » — échéance {e} DÉPASSÉE, aucune trace de résolution")
+    except Exception:
+        pass
+    nxt = (t.get("nxt") or "").strip()
+    if nxt:
+        add(95, "Prochain pas : " + _coupe_phrase(nxt, 120), 60)
+    if briefing:
+        et = etat_extrait(t, 200)
+        if et:
+            add(92, et if et.lower().startswith("état") else "État : " + et, 90)
     for i in sel_idx:
         l = obs_format(journal[i])
-        lignes.append(l[:330 if emo[i] >= 0.7 else 220])
+        add(86, _coupe_phrase(l, 300 if emo[i] >= 0.7 else 200), 90)
+    for lb in liens_inter_sujets(mem, t, query=query, max_n=1, maxc=130):
+        add(88, lb, 0)
     # Correction datée : si la ligne la plus récente sélectionnée est une correction et qu'une
     # ligne plus ancienne est aussi montrée, on le dit explicitement (l'ancienne valeur est périmée).
     _s_idx = sorted(sel_idx)
     if len(_s_idx) >= 2:
         for i in reversed(_s_idx):
             if _CORR_RE.search(journal[i]):
-                lignes.append(f"⚠ Correction datée ({journal[i][2:12]}) : elle remplace la ligne antérieure, "
-                              f"périmée — le fait le plus récent l'emporte.")
+                add(76, f"⚠ Correction datée ({journal[i][2:12]}) : elle remplace la ligne antérieure, "
+                        f"périmée — le fait le plus récent l'emporte.")
                 break
     _lev = levier(t)
-    if _lev:
-        lignes.append(_lev[:160])
+    if _lev and not briefing:  # au briefing, l'état daté et les lignes datées portent déjà le temps
+        add(60, _lev[:160])
     ec = ecarte(t.get("body") or "")
-    if ec and ec not in "\n".join(lignes):
-        lignes.append("Écarté (à ne pas refaire) : " + ec[:150])
-    e = t.get("echeance") or ""
-    try:
-        if e and mem.age_days(e) > 0:
-            lignes.append(f"Alerte : échéance {e} DÉPASSÉE, aucune trace de résolution")
-    except Exception:
-        pass
+    if ec:
+        add(50, "Écarté (à ne pas refaire) : " + _coupe_phrase(ec, 150))
     absences = t.get("absences") or []
     if absences:
-        lignes.append("Absences : " + absences[-1][:160])
+        add(45, "Absences : " + _coupe_phrase(absences[-1], 160))
     if any(re.search(r"\[s:[^\]\s]+\]", l) for l in journal[-2:]):
-        lignes.append(f"Source d'origine : mem source {t['slug']}")
-    if float(t.get("fraicheur") or t.get("age") or 0) > 30:
-        lignes.append("⚠ état ancien : à revérifier avant d'affirmer (mem source ou mem verifier)")
+        add(40, f"Source d'origine : mem source {t['slug']}")
     fr = float(t.get("fraicheur") or t.get("age") or 0)
+    if fr > 30:
+        add(35, "⚠ état ancien : à revérifier avant d'affirmer (mem source ou mem verifier)")
     if 14 < fr <= 30:
-        lignes.append(f"⏳ TTL état : dernier fait daté de {int(fr)} j — confirmer avant d'agir (viveka)")
+        add(34, f"⏳ TTL état : dernier fait daté de {int(fr)} j — confirmer avant d'agir (viveka)")
     if query and journal:
         try:
             qw2 = {w for w in re.findall(r"\w+", query.lower()) if len(w) >= 4}
             hits = [len(qw2 & set(re.findall(r"\w+", journal[i].lower()))) for i in range(len(journal))]
             head = set(words((t.get("title") or "") + " " + (t.get("nxt") or "")))
             if qw2 and max(hits or [0]) <= 1 and not (qw2 & head):
-                lignes.append("⚠ Confiance faible : peu de recouvrement avec ce sujet — ne pas affirmer")
+                add(30, "⚠ Confiance faible : peu de recouvrement avec ce sujet — ne pas affirmer")
         except Exception:
             pass
-    txt = "\n".join(lignes)
-    if len(txt) > maxc:
-        # garder le levier : raccourcir d'abord les lignes de journal (jamais plus de 110 car.)
-        excess = len(txt) - maxc
-        for k in list(range(len(lignes))):
-            if excess <= 0:
+
+    def total():
+        return len("\n".join(b[1] for b in B))
+
+    while total() > maxc:
+        prog = False
+        for b in sorted(B, key=lambda x: x[0]):
+            if b[0] >= 98 or not b[2] or len(b[1]) <= b[2]:
+                continue
+            exces = total() - maxc
+            cible = max(b[2], len(b[1]) - exces)
+            nv = _coupe_phrase(b[1], cible)
+            if len(nv) < len(b[1]):
+                b[1] = nv
+                prog = True
+            if total() <= maxc:
                 break
-            if lignes[k].startswith("- 20") and len(lignes[k]) > 90:
-                cut = min(excess, len(lignes[k]) - 90)
-                lignes[k] = lignes[k][:-cut].rstrip() + "…"
-                excess -= cut + 1
-        txt = "\n".join(lignes)
+        if total() <= maxc:
+            break
+        cands = [b for b in B if b[0] < 98]
+        if not cands:
+            break
+        B.remove(min(cands, key=lambda x: x[0]))
+        if not prog and not B:
+            break
+    txt = "\n".join(b[1] for b in B)
     if len(txt) > maxc:
         txt = txt[:maxc].rsplit("\n", 1)[0]
     return txt

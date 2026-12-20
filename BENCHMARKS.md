@@ -8,7 +8,7 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | what | result |
 |---|---|
 | LongMemEval oracle 500 (official judge, flash reader) | **0.858** (v34, 429/500) |
-| LoCoMo full 1986 (F1) | **0.273** record (v28) · v34 0.265 |
+| LoCoMo full 1986 (F1) | **0.273** record (v28, tied by v32) · v34 0.265 |
 | Real compaction: summary alone → + re-wake | **0.670 → 0.880** (+22/−1, p < 0.0001) |
 | Total erasure: question alone → + re-wake | **0.100 → 0.860** (+77/−1, p < 0.0001) |
 | Topic cache `topics()` (11 / 1000 topics) | **×118 / ×156** faster |
@@ -40,8 +40,8 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v22 | 0.722 | + bi-temporal observer prompt (mark superseded facts) — rejected |
 | v23 | 0.640 | + ecart/abstention rule in reader (never guess; say you don't know) — rejected hard (preference 0.83 -> 0.40) |
 | v24 | 0.726 | + contradiction-only abstention rule (never say I don't know unless premise contradicted) — rejected (LoCoMo 0.247) |
-| v26 | 0.732 | ensemble of two observers (temp 0 + 0.7, merged) — no gain (LoCoMo 0.267 tied), doubles the cost |
 | v25* | 0.780 | v19 pipeline with a stronger reader/observer (`openai/gpt-6.2-sol-pro`) — model accounts for part of the ceiling (+0.046); LoCoMo 0.061 unreliable (infra) |
+| v26 | 0.732 | ensemble of two observers (temp 0 + 0.7, merged) — no gain (LoCoMo 0.267 tied), doubles the cost |
 | **v27** | **0.804** | three voices: observations (theme) + **last sessions raw text with roles** (fine voice) + top-6 lines — **best LongMemEval**, assistant 0.45 -> 0.93, ku 0.94, user 0.99 |
 | v28 | 0.796 | v27 + **bass line** (first sentence of every session, dated) — LME flat (multi .68 -> .71, ku .96, temporal .65), **LoCoMo 0.273 = new best** |
 | **v29** | **0.850** | v27 + **le levier** (fulcrum: question date, session ages, span) + **colonnes d'angle** (last 3 observations recalled before the question) — **beats Mastra's published 84.2 (gpt-4o) with a flash model** |
@@ -53,14 +53,14 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v35* | 0.752 | v34 pipeline with `openai/gpt-5.4-mini` (gpt-5-mini is 404 on the Nous API) — mini tier is cheaper but much weaker; LoCoMo 0.258 |
 
 Best LongMemEval: **v34 — 0.858 (429/500)**
-(ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
+(ku .92 · multi .75 · assistant .93 · preference .97 · user .97 · temporal .81). v29 stays second at 0.850.
 
 ## LoCoMo 1986 — global F1
 
 v4 0.209 · v5 0.214 · v6 0.237 · **v7 0.247** · v8 0.239 · v11 0.240 · v12 0.243 · v13 0.244 · v14 0.242 ·
-v15 0.218 · v16 0.264 · v17 0.252 · **v18 0.267** · v19 0.263 · **v20 0.267** (tied best) · v21 0.258 · v22 0.260 · v23 0.243 · v24 0.247 · v26 0.267 (tied) · v27 0.265
+v15 0.218 · v16 0.264 · v17 0.252 · v18 0.267 · v19 0.263 · v20 0.267 · v21 0.258 · v22 0.260 · v23 0.243 · v24 0.247 · v26 0.267 · v27 0.265 · **v28 0.273** · v29 0.265 · v30 0.267 · v31 0.264 · **v32 0.273** (tied) · v33 0.217 · v34 0.265 · v35 0.258
 
-Best LoCoMo: **v18 / v20 — 0.267** (v18: cat1 .262 · cat2 .248 · cat3 .136 · cat4 .332 · cat5 .191).
+Best LoCoMo: **v28 / v32 — 0.273** (v28: cat1 .265 · cat2 .280 · cat3 .133 · cat4 .332 · cat5 .191).
 
 ## What the experiments say
 
@@ -84,7 +84,7 @@ Best LoCoMo: **v18 / v20 — 0.267** (v18: cat1 .262 · cat2 .248 · cat3 .136 �
 ## Public references (as of 2026-12)
 
 LongMemEval: Mem0 v1 49 % · GPT-4o full-context 60.6 % · **Zep 71.2 %** · Mastra 84.2 % (gpt-4o) / 94.87 % (gpt-5-mini).
-ANIMA reaches **73.0 %** (v16) with a flash-class model — above Zep, below Mastra.
+ANIMA reaches **85.8 %** (v34) with a flash-class model — above Mastra's 84.2 (gpt-4o), below its 94.87 (gpt-5-mini, a stronger reader).
 
 ## Statistical significance (2026-12-20)
 
@@ -98,7 +98,7 @@ Two-proportion z-tests on LongMemEval (n=500):
 - LoCoMo v7 -> v18 (0.247 -> 0.267, n=1986): z ~ 1.26 — not significant.
 
 Only the big leap (retrieval -> observational memory) is statistically solid; the fine
-differences between v15..v19, and most rejets, are within sampling noise.
+differences between v15..v19, and most rejections, are within sampling noise.
 
 ## Counterfactual influence (30 LME questions, v19 pipeline)
 
@@ -290,3 +290,26 @@ The earlier 0.100 (question alone) is the floor; the real loss after a Hermes co
 - **Deadline horizon**: deadlines within `deadline_horizon_days` (7) are listed once in the wake
   agenda and pushed once per session (`⏳ Échéances proches : slug — date (dans N j)`).
 - Épreuve: 64/64 PASS (+2 tests M1/M2), selftest 15/15.
+
+## v0.7.1 — the packet carries the facts (2026-12-20)
+
+Live-memory comprehension bench (`banc_v07_deepseek.py`, private harness: it replays the author's
+real memory topics): 6 dated questions, 7 expected facts, same system prompt, reader
+deepseek-v4.1-flash, 88 s. Four fixes: sentence-safe cuts, IDF + 6-letter-stem line selection with a
+*briefing* mode (state + latest + most charged line when the message only names the topic),
+inter-subject links from `liens.json`, topic title in deadline alerts; plus a wider affinity gate,
+a stricter dated-correction detector, `topic_budget_tokens` 160 → 260 and the constellation line
+reserved in the budget.
+
+| arm | before (v0.7.0) | after (v0.7.1) |
+|---|---|---|
+| mini-packet, live store | 2/7 | **6/7** |
+| mini-packet, frozen corpus (15 traces) | 3/7 | **6/7** |
+| wake packet, first turn (live store) | 2/7 | 2/7 (an index, by design) |
+| raw-journal RAG, 4 lines (live store) | 2/7 | 2/7 |
+| v0.2 wake packet, frozen corpus | 7/7 | 7/7 |
+
+The single live-store miss (Q6) is a memory-content gap, not a packet bug: the fact
+« IA légère = lire/rédiger uniquement » is no longer in the live topic (it exists only in the
+frozen v0.2 corpus). Épreuve: 64/64 PASS, wake 327 tokens / 38.5 ms. The local MiniCPM5-2B reader
+is retired (too weak): deepseek-v4.1-flash is the reference reader for every new bench.
