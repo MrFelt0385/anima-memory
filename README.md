@@ -13,6 +13,8 @@ Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`ben
 
 ## What it does
 
+*v0.6.0* (2026-12-20): speed and corrections — `topics()` caches `load_all()` by directory signature (name, mtime_ns, size, ino) + recalls mtime + date: 11 topics 5.3 ms → 0.045 ms (x118), 1000 topics 475 ms → 3.1 ms (x156); a `pre_llm_call` turn becomes x5 faster. A dated correction line is always served, even when the question shares no word with it (bench: 0/12 → 12/12).
+
 *v0.5.0* (2026-12-20): long sessions stay alive — `post_compaction` re-injects the wake packet on the next turn; a due deadline is pushed once per session; a « fil de veille » recalls touched topics after 8 turns without a hit; a ~40-token micro-rappel fires every 20 turns. Measured: after an erased packet the reader alone answers **0.100 (10/100)**; with the re-wake **0.860 (86/100)**, McNemar p < 0.0001.
 
 *v0.4.0* (2026-12-20): the v34 bench architecture is in the plugin — `obs_format` shows the relative age `[J-N]` next to the date (it survives truncation), the mini-packet carries **le levier** (today, newest/oldest dated fact, ages, count of facts) and the context tells the reader today's date. Benchmarks: LongMemEval 0.858, LoCoMo 0.265-0.273.
@@ -28,6 +30,13 @@ Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`ben
 - **After compaction (v0.4.1)** — `post_compaction` marks the session; the next
   `pre_llm_call` re-injects the wake packet (« rappel après compaction »).
   `prune_tool_results` (tool output only) does not trigger it.
+- **Topic cache (v0.6.0)** — `load_all()` is cached by directory signature (name, mtime_ns, size, ino)
+  + recalls mtime + the day: any edit, addition or deletion invalidates it; ages, tiers and heat are
+  recomputed at the day boundary. Bench: `topics()` alone x118 (11 topics) to x156 (1000 topics),
+  a full per-turn check x5 faster.
+- **Dated corrections (v0.6.0)** — the last « Correction : … » journal line is always selected in the
+  mini-packet, even if the question shares no word with it, and a « ⚠ Correction datée » line says
+  the earlier line is obsolete. Bench (12 scenarios, flash reader): without it 0/12, with it 12/12.
 - **Always anchored (v0.5.0)** — a due deadline is pushed once per session
   (~40 tokens) ; after 8 turns without a topic hit, a « fil de veille » recalls
   the topics touched in the session (~30 tokens) ; every 20 turns a micro-rappel
@@ -135,8 +144,8 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
   the dated absence + an explicit yes/no question).
 - Full harness on the author's machine: 56/56 PASS; portable `selftest.py` 15/15.
   Latencies: wake 5 ms, brief 5.5 ms, verifier 11.5 ms, find 6.3 ms. Wake packet 344 tokens.
-- **v0.5.0 on the author's machine**: épreuve 60/60 PASS, selftest 15/15, wake 327 tokens / 39 ms,
-  mini-packet ≤ 160 tokens (504 chars), plugin validation passed.
+- **v0.6.0 on the author's machine**: épreuve 62/62 PASS, selftest 15/15, wake 327 tokens / 39 ms,
+  mini-packet ≤ 160 tokens (504 chars), plugin validation passed, `topics()` x118–156 faster.
 - MEMORY.md migration: 3 887 → 421 characters (22 entries moved into topics).
 
 ## What it brings in use (measured, 2026-12-20)
@@ -162,7 +171,7 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
   loop), dated absences (`verifier` / `absence`), deadline alerts, `ecarte` ("neti neti"),
   salience 🔴🟡🟢, TTL on stale state, low-confidence flag, emotion label.
 - **Integrity**: `chain.py` (sha256 hash chain, tamper-evident) and `gen.py` (generation
-  snapshots, bit-exact rollback). Épreuve 60/60 PASS, portable selftest 15/15.
+  snapshots, bit-exact rollback). Épreuve 62/62 PASS, portable selftest 15/15.
 
 ### What it does to the context — the v34 structure (now in the plugin, v0.4.0+)
 The same architecture as the bench winner (LongMemEval 0.858):
@@ -222,7 +231,7 @@ The same architecture as the bench winner (LongMemEval 0.858):
 - **A living memory, not a dead index.** Heat from real use, dated absences, deadline alerts,
   neti neti, salience 🔴🟡🟢, constellation, emotion label, TTL, confidence flag.
 - **Traceable.** Provenance `[s:...]`, hash chain (tamper-evident), memory generations,
-  bit-exact rollback — épreuve 60/60.
+  bit-exact rollback — épreuve 62/62.
 - **A documented method.** 32 versions, statistical significance (binomial tests) and
   counterfactual influence measured; every rejection written down.
 

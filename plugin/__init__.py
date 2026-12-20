@@ -261,12 +261,22 @@ def register(ctx):
                                                "sinon calcule/déduis à partir des dates (le fait le plus récent l'emporte)."}
         except Exception as e:
             logger.debug("anima-memory: micro-rappel indisponible : %s", e)
-        # (3) Échéance en direct : une date-limite tombe pendant la session -> poussée au tour suivant.
+        # Tours suivants : le message est-il sur un sujet connu ?
+        msg = kwargs.get("user_message") or ""
+        if not isinstance(msg, str) or len(msg.strip()) < 8:
+            return None
         try:
+            logic = _logic()
+            hits = []
+            if cfg_bool("inject_topic_on_mention", True):
+                hits = logic.match_topics_gated(mem, msg, max_n=1)
+            hit_slug = hits[0][1]["slug"] if hits and hits[0][0] >= cfg_float("topic_threshold", 2.0) else ""
+            # (3) Échéance en direct : une date-limite tombe pendant la session -> poussée au tour
+            #     suivant. Si le sujet de l'échéance est celui du message, le mini-paquet la porte
+            #     déjà (« Alerte : échéance … DÉPASSÉE ») : pas de doublon.
             if cfg_bool("push_due_deadlines", True):
-                logic = _logic()
                 ann = list(s.get("echeances_announced") or [])
-                dues = logic.echeances_dues(mem, announced=ann)
+                dues = [d_ for d_ in logic.echeances_dues(mem, announced=ann) if d_["slug"] != hit_slug]
                 if dues:
                     s["echeances_announced"] = ann + [d_["slug"] for d_ in dues]
                     _state_save(st)
@@ -278,18 +288,8 @@ def register(ctx):
                     return {"context": f"Aujourd'hui : {_dt.date.today().isoformat()}. " + line +
                                        "\nRègle : abstiens-toi seulement si rien de pertinent ici ; sinon calcule/déduis "
                                        "à partir des dates (le fait le plus récent l'emporte)."}
-        except Exception as e:
-            logger.debug("anima-memory: échéance en direct indisponible : %s", e)
-        # Tours suivants : mini-paquet seulement si le message touche un sujet connu.
-        if not cfg_bool("inject_topic_on_mention", True):
-            return None
-        msg = kwargs.get("user_message") or ""
-        if not isinstance(msg, str) or len(msg.strip()) < 8:
-            return None
-        try:
-            logic = _logic()
-            hits = logic.match_topics_gated(mem, msg, max_n=1)
-            if hits and hits[0][0] >= cfg_float("topic_threshold", 2.0) and logic.get_last_topic(sid) != hits[0][1]["slug"]:
+            # (2bis) Mini-paquet du sujet touché.
+            if hit_slug and logic.get_last_topic(sid) != hit_slug:
                 t = hits[0][1]
                 mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 160)), query=msg)
                 try:  # complexe constellé (Jung) : l'indice (ancre) active la ligne cœur du sujet

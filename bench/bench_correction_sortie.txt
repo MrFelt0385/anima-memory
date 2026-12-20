@@ -1,0 +1,18 @@
+=== Correction datée (corrections sans mots de la question) — deepseek-v4.1-flash, 12 scénarios ===
+  tarif-abonnement   A NON | B OK  | C OK  | Le tarif de l'abonnement est de 12 EUR par mois.
+  demenagement       A NON | B OK  | C OK  | La date du déménagement est le 19 mars 2027.
+  wifi               A NON | B OK  | C OK  | Le code wifi est soleil2026.
+  bureau             A NON | B OK  | C OK  | L'adresse du bureau est le 22 avenue Victor Hugo.
+  ciment             A NON | B OK  | C OK  | Il faut 25 sacs de ciment.
+  reunion            A NON | B OK  | C OK  | La réunion a lieu le vendredi à 14 heures.
+  dossier            A NON | B OK  | C OK  | Le numéro de dossier est A-1188.
+  train              A NON | B OK  | C OK  | Le train part à 8h47 (correction du 2026-12-18).
+  billet             A NON | B OK  | C OK  | Le prix du billet est de 52 EUR.
+  contact            A NON | B OK  | C OK  | Le contact sur le dossier est Mme Laurent.
+  livraison          A NON | B OK  | C OK  | Le délai de livraison est de 8 jours.
+  produit            A NON | B OK  | C OK  | La référence du produit est XR-240.
+  A sans la correction (ancien comportement) : 0/12 (0.00)
+  B correction servie, sans marqueur       : 12/12 (1.00)
+  C correction servie + marqueur           : 12/12 (1.00)
+  paires discordantes A->B : +12 / -0
+  paires discordantes B->C : +0 / -0

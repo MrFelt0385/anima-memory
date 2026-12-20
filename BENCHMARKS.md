@@ -223,3 +223,28 @@ Plugin v0.5.0 adds, on top of the re-wake: **deadline push** (a due `echeance` n
 the session, ~40 tokens, once), **fil de veille** (~30 tokens after 8 turns without a topic hit) and
 **micro-rappel** (~40 tokens every 20 turns), all fail-open, state-tracked per session
 (`inject_state.json`) and logged (`inject.log`).
+
+## v0.6.0 — topic cache & dated corrections (2026-12-20)
+
+### Cache of `load_all()` (bench_cache.py)
+`topics()` compares a signature — (name, mtime_ns, size, ino) for every `.md`, recalls-file mtime,
+today's date — and reuses the parsed topics when nothing changed (any edit/add/delete invalidates,
+checked: modification / ajout / suppression = True).
+
+| store | `topics()` alone | `match_topics` | full turn (echeance + match + constellation) |
+|---|---|---|---|
+| 11 real topics | 5.30 ms → 0.045 ms (x118) | 6.64 → 1.30 ms (x5.1) | 6.81 → 1.40 ms (x4.9) |
+| 200 topics | 97.05 ms → 0.60 ms (x161) | 120.48 → 23.54 ms (x5.1) | 120.63 → 24.30 ms (x5.0) |
+| 1000 topics | 475.23 ms → 3.06 ms (x156) | 603.08 → 115.68 ms (x5.2) | 610.46 → 122.77 ms (x5.0) |
+
+### Dated corrections (bench_correction.py)
+12 scenarios, a dated old fact then a newer « Correction : … » whose wording shares no word with
+the question (the adversarial case). Reader: deepseek-v4.1-flash; answer correct if it holds the new
+value. **A** = old behaviour (the correction line is not selected), **B** = correction line served,
+**C** = served + « ⚠ Correction datée » marker.
+
+- A: **0/12 (0.00)** — the packet only shows the stale value.
+- B: **12/12 (1.00)** — discordant A→B: +12 / −0.
+- C: **12/12 (1.00)** — discordant B→C: +0 / −0 (the marker is neutral for the reader, useful to humans).
+
+Épreuve: 62/62 PASS (+2 tests L1/L2 « correction datée »), selftest 15/15.

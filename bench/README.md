@@ -29,6 +29,10 @@ committed here (≈ 18 MB) because they belong to their authors.
 - `bench_compaction.py` — the after-compaction paired bench (100 questions, with / without the
   re-wake, McNemar exact).
 - `influence_cf.py` — counterfactual influence: 30 questions, drop one raw line at a time.
+- `bench_cache.py` — topic-cache bench: `load_all()` at every message vs mtime/size/inode signature
+  (11 / 200 / 1000 topics).
+- `bench_correction.py` — dated-correction bench: 12 scenarios, old value vs “Correction : …” whose
+  wording shares no word with the question (0/12 → 12/12 once the correction line is served).
 - `pilote_lme.py`, `pilote_locomo*.py`, `retrieval.py`, `juge_*.py`, `config.py` — shared
   loaders, BM25, judges.
 - `bench500_v4.py`, `bench500.py` — the v4 baseline (0.520) and early runs.

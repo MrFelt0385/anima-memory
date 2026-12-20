@@ -1,0 +1,6 @@
+vraie memoire : 11 sujets
+ reel sujets | topics() seul sans     5.30 ms · avec  0.045 ms (x   118) | match_topics  sans     6.64 ms · avec cache   1.297 ms (x   5.1) | tour (echeance+match+constellation) sans     6.81 ms · avec   1.402 ms (x   4.9)
+  200 sujets | topics() seul sans    97.05 ms · avec  0.601 ms (x   161) | match_topics  sans   120.48 ms · avec cache  23.543 ms (x   5.1) | tour (echeance+match+constellation) sans   120.63 ms · avec  24.298 ms (x   5.0)
+ 1000 sujets | topics() seul sans   475.23 ms · avec  3.055 ms (x   156) | match_topics  sans   603.08 ms · avec cache 115.684 ms (x   5.2) | tour (echeance+match+constellation) sans   610.46 ms · avec 122.772 ms (x   5.0)
+cache — justesse : modification True · ajout True · suppression True
+OK
