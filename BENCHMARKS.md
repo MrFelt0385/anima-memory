@@ -34,6 +34,7 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v28 | 0.796 | v27 + **bass line** (first sentence of every session, dated) — LME flat (multi .68 -> .71, ku .96, temporal .65), **LoCoMo 0.273 = new best** |
 | **v29** | **0.850** | v27 + **le levier** (fulcrum: question date, session ages, span) + **colonnes d'angle** (last 3 observations recalled before the question) — **beats Mastra's published 84.2 (gpt-4o) with a flash model** |
 | v30 | 0.830 | v29 without the 3056-char cap on observations ("the brine covers everything") — no truncation — rejected (LME -0.020, LoCoMo 0.267 tied) |
+| v31 | 0.834 | v29 + **zone d'exclusion** (3 observations most linked lexically to the question, recalled with their date, before the question) — no gain (LME -0.016, LoCoMo 0.264) — rejected |
 
 Best LongMemEval: **v29 — 0.850 (425/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
@@ -145,3 +146,21 @@ exceeded that: the most recent observations were being sliced off. v30 removed t
   assistant .91 · pref .90 · user .97 · temporal .77).
 - LoCoMo 0.267 (tied).
 - Lesson: the cap was not a bug but a filter — longer logs add noise. The brine stays at 3 056.
+
+## v31 — water (2026-12-20)
+
+Water: hydrogen bond (4 per molecule) -> cohesion, surface tension, high heat capacity; density maximum
+at 4 °C (ice floats); self-ionisation; the cycle (evaporation -> rain -> river) purifies it.
+Pollack's "fourth phase" (EZ water): a structured, negatively charged layer that grows from a
+hydrophilic surface and **excludes solutes**, grows with light; contested as a distinct phase.
+Marc Henry (water memory / coherence): fringe, not validated. Schauberger: vortices, "implosion",
+cold water; esoteric, not validated physics.
+
+Detail taken: Pollack's **exclusion zone** — around the question, a structured layer that excludes
+everything else. v31 adds 3 observations most linked lexically to the question (with their date),
+recalled just before the question (outside the last-3 corner columns).
+
+- LongMemEval **0.834 (417/500)** vs v29 0.850 — no gain (-0.016), rejected.
+- LoCoMo 0.264 (unchanged).
+- Lesson: the evaporation/condensation loop already in v27/v29 (raw -> observations -> raw detail)
+  is the working part of the water metaphor; adding another recall layer only dilutes.
