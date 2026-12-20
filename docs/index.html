@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANIMA — living memory for Hermes Agent</title>
+<style>
+  :root { --bg:#0f1115; --fg:#e8eaf0; --muted:#9aa3b2; --card:#171a21; --line:#262b35; --accent:#7dd3a8; }
+  @media (prefers-color-scheme: light) { :root { --bg:#fbfbf8; --fg:#15171c; --muted:#5a6170; --card:#ffffff; --line:#e2e4ea; --accent:#1e7a55; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 56px 22px 80px; }
+  h1 { font-size: 42px; line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; margin: 44px 0 12px; letter-spacing: -0.01em; }
+  p.lead { font-size: 19px; color: var(--muted); margin: 0 0 26px; max-width: 640px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 26px 0; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .kpi b { display:block; font-size:26px; letter-spacing:-0.02em; color:var(--accent); }
+  .kpi span { font-size:13px; color:var(--muted); }
+  ul { padding-left: 20px; } li { margin: 6px 0; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; overflow-x:auto; }
+  a { color: var(--accent); }
+  .links { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+  .links a { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:8px 14px; text-decoration:none; font-size:14px; }
+  footer { margin-top:64px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ANIMA</h1>
+  <p class="lead">A living memory for Hermes Agent: dated markdown topics that enter the context only
+  when they matter — and come back when a compaction erases them.</p>
+
+  <div class="grid">
+    <div class="kpi"><b>0.858</b><span>LongMemEval oracle 500, official judge — flash reader</span></div>
+    <div class="kpi"><b>0.273</b><span>LoCoMo full 1986, F1 (best run)</span></div>
+    <div class="kpi"><b>0.86 vs 0.10</b><span>after compaction: with vs without the re-wake</span></div>
+    <div class="kpi"><b>327 tok</b><span>wake packet, once per session (~39 ms)</span></div>
+  </div>
+
+  <h2>What it does</h2>
+  <ul>
+    <li><b>Wake packet</b> — first turn of a session: today's date, identity, hot topics and their
+    next step, deadline alerts (327 tokens).</li>
+    <li><b>Mini-packet</b> — when your message touches a known topic: title, time levier
+    (newest/oldest dated fact, ages, count), next step, two dated journal lines (≤ 160 tokens).</li>
+    <li><b>After compaction</b> — <code>post_compaction</code> marks the session and the next turn
+    re-injects the wake packet.</li>
+    <li><b>Always anchored</b> — due deadlines pushed once per session, a <i>fil de veille</i> after
+    8 quiet turns, a micro-rappel every 20 turns.</li>
+    <li><b>Living memory</b> — heat from real use, dated absences, <i>neti neti</i>, salience
+    🔴🟡🟢, constellation, emotion label, TTL, confidence.</li>
+    <li><b>Traceable</b> — provenance <code>[s:…]</code>, sha256 hash chain, memory generations,
+    bit-exact rollback (épreuve 60/60).</li>
+  </ul>
+
+  <h2>What it changes in the context</h2>
+  <ul>
+    <li>Fixed block: ~600 tokens per request instead of ~1,500 (<b>−60 %</b>).</li>
+    <li>20-turn session: ~13,200 memory tokens instead of ~30,000 (<b>−56 %</b>).</li>
+    <li>More memory reachable: 11 topics ≈ 52,000 chars (~13,000 tokens), x13 the old cap, no cap.</li>
+    <li>Zero dependencies: Python stdlib only, no embeddings, no LLM at wake, plain markdown in your vault.</li>
+  </ul>
+
+  <h2>Install</h2>
+  <pre>mkdir -p ~/.hermes-memory
+cp mem.py ~/.hermes-memory/mem.py
+cp -r plugin ~/.hermes/profiles/&lt;profile&gt;/plugins/anima-memory
+hermes -p &lt;profile&gt; plugins enable anima-memory
+python3 selftest.py        # 15/15</pre>
+
+  <div class="links">
+    <a href="https://github.com/MrFelt0385/anima-memory">GitHub</a>
+    <a href="https://github.com/MrFelt0385/anima-memory#readme">README</a>
+    <a href="https://github.com/MrFelt0385/anima-memory/blob/main/BENCHMARKS.md">BENCHMARKS.md</a>
+    <a href="https://github.com/MrFelt0385/anima-memory/releases">Releases</a>
+    <a href="https://mrFelt0385.github.io/anima-memory/">Site</a>
+  </div>
+
+  <footer>MIT — François Bernabé (ORCID 0009-0000-1482-3137). 32 versions measured on public benches,
+  wins and losses in BENCHMARKS.md.</footer>
+</main>
+</body>
+</html>
