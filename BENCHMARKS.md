@@ -28,6 +28,8 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v22 | 0.722 | + bi-temporal observer prompt (mark superseded facts) — rejected |
 | v23 | 0.640 | + ecart/abstention rule in reader (never guess; say you don't know) — rejected hard (preference 0.83 -> 0.40) |
 | v24 | 0.726 | + contradiction-only abstention rule (never say I don't know unless premise contradicted) — rejected (LoCoMo 0.247) |
+| v26 | 0.732 | ensemble of two observers (temp 0 + 0.7, merged) — no gain (LoCoMo 0.267 tied), doubles the cost |
+| v25* | 0.780 | v19 pipeline with a stronger reader/observer (`openai/gpt-6.2-sol-pro`) — model accounts for part of the ceiling (+0.046); LoCoMo 0.061 unreliable (infra) |
 
 Best LongMemEval: **v19 — 0.734 (367/500)**
 (ku .86 · multi .69 · assistant .45 · preference .83 · user .97 · temporal .68). v16 stays second at 0.730.
@@ -35,7 +37,7 @@ Best LongMemEval: **v19 — 0.734 (367/500)**
 ## LoCoMo 1986 — global F1
 
 v4 0.209 · v5 0.214 · v6 0.237 · **v7 0.247** · v8 0.239 · v11 0.240 · v12 0.243 · v13 0.244 · v14 0.242 ·
-v15 0.218 · v16 0.264 · v17 0.252 · **v18 0.267** · v19 0.263 · **v20 0.267** (tied best) · v21 0.258 · v22 0.260 · v23 0.243 · v24 0.247
+v15 0.218 · v16 0.264 · v17 0.252 · **v18 0.267** · v19 0.263 · **v20 0.267** (tied best) · v21 0.258 · v22 0.260 · v23 0.243 · v24 0.247 · v26 0.267 (tied)
 
 Best LoCoMo: **v18 / v20 — 0.267** (v18: cat1 .262 · cat2 .248 · cat3 .136 · cat4 .332 · cat5 .191).
 
@@ -62,3 +64,23 @@ Best LoCoMo: **v18 / v20 — 0.267** (v18: cat1 .262 · cat2 .248 · cat3 .136 �
 
 LongMemEval: Mem0 v1 49 % · GPT-4o full-context 60.6 % · **Zep 71.2 %** · Mastra 84.2 % (gpt-4o) / 94.87 % (gpt-5-mini).
 ANIMA reaches **73.0 %** (v16) with a flash-class model — above Zep, below Mastra.
+
+## Statistical significance (2026-12-20)
+
+Two-proportion z-tests on LongMemEval (n=500):
+- v14 (0.576) -> v15 (0.716): z = 4.63, p < 0.001 — the observational jump is real.
+- v13 (0.580) -> v19 (0.734): z = 5.13, p < 0.001 — real.
+- v19 vs v16 (0.734 vs 0.730): p = 0.89 — noise.
+- v19 vs v18 (0.734 vs 0.722): p = 0.67 — noise.
+- v19 vs v21 (0.734 vs 0.704): p = 0.29 — noise.
+- v19 vs v25 model (0.734 vs 0.780): z = 1.70, p = 0.09 — marginal (same n=500).
+- LoCoMo v7 -> v18 (0.247 -> 0.267, n=1986): z ~ 1.26 — not significant.
+
+Only the big leap (retrieval -> observational memory) is statistically solid; the fine
+differences between v15..v19, and most rejets, are within sampling noise.
+
+## Counterfactual influence (30 LME questions, v19 pipeline)
+
+Removing one of the 6 raw BM25 lines flips the yes/no verdict in 18/170 cases (10.6 %) —
+a control (a far, rank-40 line) flips 4/22 (18.2 %). The marginal influence of the raw
+lines is weak and not concentrated in the top 6: the observations carry the answer.
