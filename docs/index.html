@@ -35,7 +35,7 @@
   <div class="grid">
     <div class="kpi"><b>0.858</b><span>LongMemEval oracle 500, official judge — flash reader</span></div>
     <div class="kpi"><b>0.273</b><span>LoCoMo full 1986, F1 (best run)</span></div>
-    <div class="kpi"><b>0.86 vs 0.10</b><span>after compaction: with vs without the re-wake</span></div>
+    <div class="kpi"><b>0.88 vs 0.67</b><span>after a real compaction (summary): with vs without the re-wake</span></div>
     <div class="kpi"><b>327 tok</b><span>wake packet, once per session (~39 ms)</span></div>
   </div>
 
@@ -52,10 +52,12 @@
     <li><b>Fast &amp; corrected (v0.6.0)</b> — topic cache by directory signature (×118–156 on
     <code>topics()</code>); a dated « Correction : … » line is always served, even when the question
     shares no word with it (bench: 0/12 → 12/12).</li>
+    <li><b>Nothing stays silent (v0.7.0)</b> — a topic <i>anchor</i> triggers it without any shared
+    word; deadlines within 7 days appear in the wake agenda.</li>
     <li><b>Living memory</b> — heat from real use, dated absences, <i>neti neti</i>, salience
     🔴🟡🟢, constellation, emotion label, TTL, confidence.</li>
     <li><b>Traceable</b> — provenance <code>[s:…]</code>, sha256 hash chain, memory generations,
-    bit-exact rollback (épreuve 62/62).</li>
+    bit-exact rollback (épreuve 64/64).</li>
   </ul>
 
   <h2>What it changes in the context</h2>
