@@ -144,10 +144,10 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
 
 ## Benchmarks (2026-12-19)
 
-LongMemEval oracle 500 (official judge, deepseek-v4.1-flash): **0.520 (v4) -> 0.730 (v16)**;
+LongMemEval oracle 500 (official judge, deepseek-v4.1-flash): **0.520 (v4) -> 0.734 (v19)**;
 LoCoMo full 1986 (F1): **0.209 -> 0.267 (v18)**. The winning idea: **observational memory
 bi-factor** — compress the history into dated observations (🔴🟡🟢) and add the top BM25
-lines (v16), plus lossless compaction with a three-date model (v18). Full table and
+lines (v16), plus lossless compaction with a three-date model and the hour kept (v18/v19). Full table and
 method: [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Why ANIMA — advantages vs other memory systems (2026-12-19)
@@ -172,7 +172,7 @@ method: [BENCHMARKS.md](BENCHMARKS.md).
   app) — you can read it, edit it, version it with git.
 - **Traceable.** Provenance `[s:...]`, contradictions kept rather than overwritten,
   archives never deleted.
-- **Benchmarks.** LongMemEval oracle 500: **0.730** (above Zep 71.2 %, GPT-4o
+- **Benchmarks.** LongMemEval oracle 500: **0.734** (above Zep 71.2 %, GPT-4o
   full-context 60.6 %, Mem0 v1 49 %); LoCoMo 1986: **0.267 F1**.
 - **LLM-Wiki structure (Karpathy).** `SCHEMA.md` (the librarian's contract), `lint.py`
   (stale / orphan / overdue checks), index + log + consolidation.
