@@ -2,7 +2,7 @@ name: anima-memory
 version: "0.7.1"
 manifest_version: 2
 api_version: 1
-description: "Mémoire vivante ANIMA pour Hermes : injecte le paquet de réveil `mem wake` au premier tour de chaque session, un mini-paquet quand un sujet est touché (ou par ancre, ou par échéance proche), ré-injecte le wake après une compaction, et expose les commandes mem (wake, brief, verifier, source, absence, echeance, find, resume, touch, next, decide, hot, tiers) comme un outil structuré. La boucle retour : paquet muet → verifier → absence datée."
+description: "Mémoire vivante ANIMA pour Hermes : injecte le paquet de réveil `mem wake` au premier tour de chaque session, un mini-paquet quand un sujet est touché (ou par une de ses ancres), l'agenda des échéances proches au wake et la poussée des échéances échues pendant la session, ré-injecte le wake après une compaction, et expose les commandes mem (wake, brief, verifier, source, absence, echeance, find, resume, touch, next, decide, hot, tiers) comme un outil structuré. La boucle retour : paquet muet → verifier → absence datée."
 author: François Bernabé
 license: MIT
 requires_hermes: ">=0.22"
