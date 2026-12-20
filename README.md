@@ -9,6 +9,8 @@ dated *absence*), and **deadline alerts** when time has passed.
 
 No embeddings, no LLM, no cloud. Python 3.10+, standard library only.
 
+Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`bench/`](bench/README.md)
+
 ## What it does
 
 *v0.5.0* (2026-12-20): long sessions stay alive — `post_compaction` re-injects the wake packet on the next turn; a due deadline is pushed once per session; a « fil de veille » recalls touched topics after 8 turns without a hit; a ~40-token micro-rappel fires every 20 turns. Measured: after an erased packet the reader alone answers **0.100 (10/100)**; with the re-wake **0.860 (86/100)**, McNemar p < 0.0001.
