@@ -267,18 +267,25 @@ def levier(t: dict, today=None) -> str:
     except Exception:
         return ""
 
-def echeances_dues(mem, announced=None) -> list:
-    """Échéances échues (AAAA-MM-JJ <= aujourd'hui) pas encore annoncées cette session.
-    Renvoie [{slug, echeance, nxt}] trié par date."""
+def echeances_dues(mem, announced=None, horizon_days: int = 0) -> list:
+    """Échéances pas encore annoncées cette session : échues (<= aujourd'hui) et, avec
+    horizon_days, celles qui tombent dans les N prochains jours.
+    Renvoie [{slug, echeance, nxt, days}] trié par date (days < 0 = dépassée)."""
     try:
         import datetime as _d
-        today = _d.date.today().isoformat()
+        today = _d.date.today()
+        lim = (today + _d.timedelta(days=max(0, int(horizon_days)))).isoformat()
         seen = set(announced or [])
         out = []
         for t in topics(mem):
             e = (t.get("echeance") or "").strip()[:10]
-            if e and e <= today and t.get("slug") not in seen:
-                out.append({"slug": t.get("slug"), "echeance": e, "nxt": (t.get("nxt") or "").strip()[:120]})
+            if e and e <= lim and t.get("slug") not in seen:
+                try:
+                    dd = (_d.date(int(e[:4]), int(e[5:7]), int(e[8:10])) - today).days
+                except Exception:
+                    dd = None
+                out.append({"slug": t.get("slug"), "echeance": e,
+                            "nxt": (t.get("nxt") or "").strip()[:120], "days": dd})
         return sorted(out, key=lambda x: x["echeance"])
     except Exception:
         return []

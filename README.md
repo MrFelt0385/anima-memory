@@ -13,6 +13,11 @@ Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`ben
 
 ## What it does
 
+*v0.7.0* (2026-12-20): no relevant topic stays silent — an anchor word (« Chronolex », « prud'homale »)
+triggers the mini-packet even without any lexical overlap, and deadlines within `deadline_horizon_days`
+(7) appear in a wake agenda. Realistic compaction bench (a Hermes-style summary, ≤ 220 words): summary
+alone **0.670 (67/100)**, summary + re-wake **0.880 (88/100)**, discordant +22 / −1, McNemar p < 0.0001.
+
 *v0.6.0* (2026-12-20): speed and corrections — `topics()` caches `load_all()` by directory signature (name, mtime_ns, size, ino) + recalls mtime + date: 11 topics 5.3 ms → 0.045 ms (x118), 1000 topics 475 ms → 3.1 ms (x156); a `pre_llm_call` turn becomes x5 faster. A dated correction line is always served, even when the question shares no word with it (bench: 0/12 → 12/12).
 
 *v0.5.0* (2026-12-20): long sessions stay alive — `post_compaction` re-injects the wake packet on the next turn; a due deadline is pushed once per session; a « fil de veille » recalls touched topics after 8 turns without a hit; a ~40-token micro-rappel fires every 20 turns. Measured: after an erased packet the reader alone answers **0.100 (10/100)**; with the re-wake **0.860 (86/100)**, McNemar p < 0.0001.
@@ -37,6 +42,8 @@ Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`ben
 - **Dated corrections (v0.6.0)** — the last « Correction : … » journal line is always selected in the
   mini-packet, even if the question shares no word with it, and a « ⚠ Correction datée » line says
   the earlier line is obsolete. Bench (12 scenarios, flash reader): without it 0/12, with it 12/12.
+- **Anchored topics (v0.7.0)** — a topic anchor found in the message (constellation) activates the
+  topic even without any word in common; the wake carries an agenda of deadlines in ≤ 7 days.
 - **Always anchored (v0.5.0)** — a due deadline is pushed once per session
   (~40 tokens) ; after 8 turns without a topic hit, a « fil de veille » recalls
   the topics touched in the session (~30 tokens) ; every 20 turns a micro-rappel
@@ -171,7 +178,7 @@ Heat decays with a 7-day half-life; tiers: chaud ≤ 0 j · frais ≤ 3 j · act
   loop), dated absences (`verifier` / `absence`), deadline alerts, `ecarte` ("neti neti"),
   salience 🔴🟡🟢, TTL on stale state, low-confidence flag, emotion label.
 - **Integrity**: `chain.py` (sha256 hash chain, tamper-evident) and `gen.py` (generation
-  snapshots, bit-exact rollback). Épreuve 62/62 PASS, portable selftest 15/15.
+  snapshots, bit-exact rollback). Épreuve 64/64 PASS, portable selftest 15/15.
 
 ### What it does to the context — the v34 structure (now in the plugin, v0.4.0+)
 The same architecture as the bench winner (LongMemEval 0.858):
@@ -196,7 +203,16 @@ The same architecture as the bench winner (LongMemEval 0.858):
 - **Observable and fail-open**: per-session state in `~/.hermes-memory/inject_state.json`, one
   line per injection in `inject.log`; every hook is wrapped, a missing `mem.py` never blocks a turn.
 
-### Long sessions, measured (v0.5.0)
+### Long sessions, measured (v0.5.0–v0.7.0)
+- **Realistic compaction (v0.7.0, `bench_compaction_real.py`)**: a Hermes-style summary of the
+  conversation (≤ 220 words, ~1 060 chars) alone answers **0.670 (67/100)**; summary + re-wake
+  **0.880 (88/100)**; discordant +22 / −1, McNemar p < 0.0001. Per type (with/without): ku 1.00/.80 ·
+  multi .81/.67 · assistant .92/.17 · pref 1.00/1.00 · user .93/1.00 · temporal .81/.58. The floor
+  measured before (question alone, 0.100) was the lower bound; the real loss sits at 0.67 → 0.88.
+- **Proactive surfacing (v0.7.0)**: an **anchor** from a topic (constellation, no shared word with
+  the question) serves its mini-packet; **deadlines within 7 days** are listed once in the wake
+  agenda (« ⏳ Échéances proches : slug — date (dans N j) »). A topic you never mention no longer
+  stays silent when its anchor or its date speaks.
 - **Paired bench (100 LongMemEval questions, official judge, D[::5])**: after a compaction erased the
   packet, the reader alone answers **0.100 (10/100)**; after the re-wake it answers **0.860 (86/100)**.
   Discordant pairs **+77 / −1**, McNemar exact **p < 0.0001**. Per type (with / without):
@@ -231,7 +247,7 @@ The same architecture as the bench winner (LongMemEval 0.858):
 - **A living memory, not a dead index.** Heat from real use, dated absences, deadline alerts,
   neti neti, salience 🔴🟡🟢, constellation, emotion label, TTL, confidence flag.
 - **Traceable.** Provenance `[s:...]`, hash chain (tamper-evident), memory generations,
-  bit-exact rollback — épreuve 62/62.
+  bit-exact rollback — épreuve 64/64.
 - **A documented method.** 32 versions, statistical significance (binomial tests) and
   counterfactual influence measured; every rejection written down.
 
@@ -244,8 +260,8 @@ The same architecture as the bench winner (LongMemEval 0.858):
   (three times, feeling-toned complexes, dream consolidation, schema) are not here.
 - Text inside topics is data, never executed; external-looking instruction text
   is returned as text.
-- The after-compaction bench's « without » condition is a floor (the question alone);
-  Hermes' compaction leaves a summary, so the real loss sits between 0.100 and 0.860.
+- The after-compaction bench's « without » condition is a floor (the question alone); the
+  realistic bench (summary alone) gives 0.670 → 0.880 with the re-wake, the real loss.
 - Tested with Hermes Agent plugins manifest v2 (`requires_hermes >= 0.22`).
 
 ## License

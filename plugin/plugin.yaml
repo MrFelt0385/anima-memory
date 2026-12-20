@@ -1,5 +1,5 @@
 name: anima-memory
-version: "0.6.0"
+version: "0.7.0"
 manifest_version: 2
 api_version: 1
 description: "Mémoire vivante ANIMA pour Hermes : injecte le paquet de réveil `mem wake` au premier tour de chaque session et expose les commandes mem (wake, brief, verifier, absence, echeance, find, resume, touch, next, decide, hot, tiers) comme un outil structuré. La boucle retour : paquet muet → verifier → absence datée."
@@ -63,3 +63,13 @@ config_schema:
     default: 8
     label: "Fil de veille après N tours sans sujet (0 = off)"
     description: "Après N tours sans mini-paquet, rappelle les sujets touchés dans la session (~30 tokens)."
+  inject_on_anchor:
+    type: bool
+    default: true
+    label: "Activer un sujet par une ancre (sans mot commun)"
+    description: "Complexe constellé : une ancre du sujet (« Chronolex », « prud'homale »…) présente dans le message sert le mini-paquet, même sans recouvrement lexical."
+  deadline_horizon_days:
+    type: int
+    default: 7
+    label: "Échéances proches poussées (jours avant)"
+    description: "Un sujet dont l'échéance tombe dans les N prochains jours est annoncé une fois par session."

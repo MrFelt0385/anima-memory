@@ -218,6 +218,19 @@ def register(ctx):
             if not packet:
                 return None
             s["pending_rewake"] = False
+            # Agenda du jour : échéances proches (<= horizon) et dépassées, annoncées une fois.
+            agenda = ""
+            try:
+                logic0 = _logic()
+                dues0 = logic0.echeances_dues(mem, announced=[], horizon_days=int(cfg_float("deadline_horizon_days", 7)))
+                if dues0:
+                    s["echeances_announced"] = [d_["slug"] for d_ in dues0]
+                    proches = [d_ for d_ in dues0 if (d_.get("days") is not None and d_["days"] >= 0)]
+                    if proches:
+                        agenda = ("\n⏳ Échéances proches : " + " ; ".join(
+                            f"{d_['slug']} — {d_['echeance']} (dans {d_['days']} j)" for d_ in proches[:5]))
+            except Exception:
+                pass
             _state_save(st)
             _inject_log(sid, "wake", len(packet))
             import datetime as _dt
@@ -228,7 +241,7 @@ def register(ctx):
                            "anima_mem action=verifier. Règle de réponse : abstiens-toi seulement si "
                            "le paquet ne contient rien de pertinent ; s'il donne des dates et des "
                            "faits, calcule, compare et déduis (durées, ordre, valeur la plus récente ; "
-                           "en cas de conflit, le fait le plus récent l'emporte).\n" + packet
+                           "en cas de conflit, le fait le plus récent l'emporte).\n" + packet + agenda
             }
         # (1) Une compaction vient de résumer le fil : le détail injecté peut avoir été effacé.
         #     On re-injecte le paquet de réveil au tour suivant (post_compaction -> pending_rewake).
@@ -271,18 +284,33 @@ def register(ctx):
             if cfg_bool("inject_topic_on_mention", True):
                 hits = logic.match_topics_gated(mem, msg, max_n=1)
             hit_slug = hits[0][1]["slug"] if hits and hits[0][0] >= cfg_float("topic_threshold", 2.0) else ""
+            t_hit = hits[0][1] if hit_slug else None
+            if not hit_slug and cfg_bool("inject_on_anchor", True):
+                # Complexe constellé (Jung) : une ancre du sujet suffit à l'activer, même sans
+                # aucun mot commun avec la question (ex. « Chronolex », « prud'homale »).
+                try:
+                    cons_l = logic.constellation(mem, msg)
+                    if cons_l:
+                        t_hit = cons_l[0][0]
+                        hit_slug = t_hit["slug"]
+                except Exception:
+                    pass
             # (3) Échéance en direct : une date-limite tombe pendant la session -> poussée au tour
             #     suivant. Si le sujet de l'échéance est celui du message, le mini-paquet la porte
             #     déjà (« Alerte : échéance … DÉPASSÉE ») : pas de doublon.
             if cfg_bool("push_due_deadlines", True):
                 ann = list(s.get("echeances_announced") or [])
-                dues = [d_ for d_ in logic.echeances_dues(mem, announced=ann) if d_["slug"] != hit_slug]
+                dues = [d_ for d_ in logic.echeances_dues(mem, announced=ann, horizon_days=int(cfg_float("deadline_horizon_days", 7)))
+                        if d_["slug"] != hit_slug]
                 if dues:
                     s["echeances_announced"] = ann + [d_["slug"] for d_ in dues]
                     _state_save(st)
                     import datetime as _dt
                     line = "⏰ Échéance (le temps parle) : " + " ; ".join(
-                        f"{d_['slug']} — {d_['echeance']}" + (f" — {d_['nxt']}" if d_.get("nxt") else "")
+                        f"{d_['slug']} — {d_['echeance']}"
+                        + (f" (dans {d_['days']} j)" if d_.get("days") is not None and d_["days"] >= 0
+                           else (f" (DÉPASSÉE depuis {-d_['days']} j)" if d_.get("days") is not None else ""))
+                        + (f" — {d_['nxt']}" if d_.get("nxt") else "")
                         for d_ in dues[:3])
                     _inject_log(sid, "echeance_due", len(line))
                     return {"context": f"Aujourd'hui : {_dt.date.today().isoformat()}. " + line +
@@ -290,7 +318,7 @@ def register(ctx):
                                        "à partir des dates (le fait le plus récent l'emporte)."}
             # (2bis) Mini-paquet du sujet touché.
             if hit_slug and logic.get_last_topic(sid) != hit_slug:
-                t = hits[0][1]
+                t = t_hit
                 mini = logic.topic_mini_packet(mem, t, budget_tokens=int(cfg_float("topic_budget_tokens", 160)), query=msg)
                 try:  # complexe constellé (Jung) : l'indice (ancre) active la ligne cœur du sujet
                     cons = logic.constellation(mem, msg)

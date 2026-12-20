@@ -248,3 +248,33 @@ value. **A** = old behaviour (the correction line is not selected), **B** = corr
 - C: **12/12 (1.00)** — discordant B→C: +0 / −0 (the marker is neutral for the reader, useful to humans).
 
 Épreuve: 62/62 PASS (+2 tests L1/L2 « correction datée »), selftest 15/15.
+
+## v0.7.0 — realistic compaction & proactive surfacing (2026-12-20)
+
+### Realistic compaction bench (bench_compaction_real.py)
+100 LongMemEval questions (`D[::5]`), official judge, reader deepseek-v4.1-flash. Each question is
+read twice: after a Hermes-style compaction (a ≤ 220-word, ~1 060-char summary of the conversation
+produced by the same model), alone then with the v34 wake packet re-injected.
+
+- **summary alone: 0.670 (67/100)**
+- **summary + re-wake: 0.880 (88/100)**
+- discordant pairs **+22 / −1**, McNemar exact **p < 0.0001**
+
+| type | summary + wake | summary alone |
+|---|---|---|
+| knowledge-update | 1.00 (15/15) | .80 (12/15) |
+| multi-session | .81 (22/27) | .67 (18/27) |
+| single-session-assistant | .92 (11/12) | .17 (2/12) |
+| single-session-preference | 1.00 (6/6) | 1.00 (6/6) |
+| single-session-user | .93 (13/14) | 1.00 (14/14) |
+| temporal-reasoning | .81 (21/26) | .58 (15/26) |
+
+The earlier 0.100 (question alone) is the floor; the real loss after a Hermes compaction sits at
+0.67 and the re-wake recovers 0.88.
+
+### Proactive surfacing (plugin v0.7.0)
+- **Anchor → mini-packet**: a topic anchor found in the message (constellation) serves the topic even
+  when the question shares no word with it.
+- **Deadline horizon**: deadlines within `deadline_horizon_days` (7) are listed once in the wake
+  agenda and pushed once per session (`⏳ Échéances proches : slug — date (dans N j)`).
+- Épreuve: 64/64 PASS (+2 tests M1/M2), selftest 15/15.

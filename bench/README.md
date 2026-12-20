@@ -28,6 +28,8 @@ committed here (≈ 18 MB) because they belong to their authors.
   (LongMemEval 0.858 · LoCoMo 0.265). `bench_v35.py` = v34 with a mini reader (0.752).
 - `bench_compaction.py` — the after-compaction paired bench (100 questions, with / without the
   re-wake, McNemar exact).
+- `bench_compaction_real.py` — realistic compaction: a Hermes-style summary alone (0.670) vs summary
+  + re-wake (0.880), paired, McNemar.
 - `influence_cf.py` — counterfactual influence: 30 questions, drop one raw line at a time.
 - `bench_cache.py` — topic-cache bench: `load_all()` at every message vs mtime/size/inode signature
   (11 / 200 / 1000 topics).

@@ -1,0 +1,16 @@
+Banc compaction reelle (resume) — 100 questions
+… 20/100
+… 40/100
+… 60/100
+… 80/100
+… 100/100
+=== LongMemEval — resume de compaction seul vs resume + paquet re-injecte ===
+  knowledge-update             avec 1.00 (15/15) · resume seul 0.80 (12/15)
+  multi-session                avec 0.81 (22/27) · resume seul 0.67 (18/27)
+  single-session-assistant     avec 0.92 (11/12) · resume seul 0.17 (2/12)
+  single-session-preference    avec 1.00 (6/6) · resume seul 1.00 (6/6)
+  single-session-user          avec 0.93 (13/14) · resume seul 1.00 (14/14)
+  temporal-reasoning           avec 0.81 (21/26) · resume seul 0.58 (15/26)
+  GLOBAL : resume + paquet 0.880 (88/100) · resume seul 0.670 (67/100)
+  paires discordantes : +22 / -1 (McNemar exact p = 0.0000)
+  longueur moyenne du resume : 1062 caracteres
