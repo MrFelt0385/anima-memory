@@ -49,10 +49,13 @@
     re-injects the wake packet.</li>
     <li><b>Always anchored</b> — due deadlines pushed once per session, a <i>fil de veille</i> after
     8 quiet turns, a micro-rappel every 20 turns.</li>
+    <li><b>Fast &amp; corrected (v0.6.0)</b> — topic cache by directory signature (×118–156 on
+    <code>topics()</code>); a dated « Correction : … » line is always served, even when the question
+    shares no word with it (bench: 0/12 → 12/12).</li>
     <li><b>Living memory</b> — heat from real use, dated absences, <i>neti neti</i>, salience
     🔴🟡🟢, constellation, emotion label, TTL, confidence.</li>
     <li><b>Traceable</b> — provenance <code>[s:…]</code>, sha256 hash chain, memory generations,
-    bit-exact rollback (épreuve 60/60).</li>
+    bit-exact rollback (épreuve 62/62).</li>
   </ul>
 
   <h2>What it changes in the context</h2>
