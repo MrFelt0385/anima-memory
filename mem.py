@@ -812,40 +812,40 @@ def est_tokens(txt: str) -> int:
 
 
 def cmd_wake(budget: int = 500) -> str:
+    """Paquet de réveil. Le budget se paie d'abord sur les listes de sujets (OUVERTS, puis
+    EN COURS) : les ALERTES d'échéance et le pied ne sont jamais coupés — leçon du banc
+    grossissement (60 sujets ouverts → les alertes disparaissaient avant les sujets)."""
     ts = load_all()
-    out = []
     # L0 — identité (toujours)
     l0 = ""
     if os.path.exists(IDENTITY_FILE):
         l0 = open(IDENTITY_FILE, encoding="utf-8").read().strip()
-    if l0:
-        out.append(l0)
     # L1 — essentiel : sujets chauds/frais, une ligne chacun
     ts.sort(key=lambda t: -t["heat"])
     hot = [t for t in ts if t["tier"] in ("chaud", "frais")]
     act = [t for t in ts if t["tier"] == "actif"]
-    if hot:
-        out.append("")
-        out.append("EN COURS (" + age_label(0) + ") :")
-        for t in hot:
-            nxt = (t["nxt"] or "").split(":")[0][:70]
-            out.append(f"  {t['addr']} : {nxt}")
-    if act:
-        out.append("OUVERTS (>3 j) :")
-        for t in act:
-            out.append(f"  {t['addr']} ({age_label(t['age'])}) : {(t['nxt'] or '')[:60]}")
+    hot_l = [f"  {t['addr']} : {(t['nxt'] or '').split(':')[0][:70]}" for t in hot]
+    act_l = [f"  {t['addr']} ({age_label(t['age'])}) : {(t['nxt'] or '')[:60]}" for t in act]
     al = alertes(ts)
-    if al:
-        out.append("")
-        out.append("ALERTES (échéances dépassées) :")
-        out.extend("  " + x for x in al)
-    out.append("")
-    out.append("Détail : mem route <nom> · mem pull <sujet> · mem verifier \"<question>\"")
-    txt = "\n".join(out)
-    # respecter le budget
-    while est_tokens(txt) > budget and len(out) > 6:
-        out.pop(-2)
-        txt = "\n".join(out)
+    pied = ["", "Détail : mem route <nom> · mem pull <sujet> · mem verifier \"<question>\""]
+    bloc_al = (["", "ALERTES (échéances dépassées) :"] + ["  " + x for x in al]) if al else []
+
+    def composer(nh: int, na: int) -> str:
+        out = [l0] if l0 else []
+        if nh:
+            out += ["", "EN COURS (" + age_label(0) + ") :"] + hot_l[:nh]
+        if na:
+            out += ["OUVERTS (>3 j) :"] + act_l[:na]
+        return "\n".join(out + bloc_al + pied)
+
+    nh, na = len(hot_l), len(act_l)
+    txt = composer(nh, na)
+    while est_tokens(txt) > budget and (na > 0 or nh > 1):
+        if na > 0:
+            na -= 1
+        elif nh > 1:
+            nh -= 1
+        txt = composer(nh, na)
     return txt + f"\n(~{est_tokens(txt)} tokens)"
 
 

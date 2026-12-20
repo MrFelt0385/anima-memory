@@ -316,3 +316,35 @@ The single live-store miss (Q6) is a memory-content gap, not a packet bug: the f
 « IA légère = lire/rédiger uniquement » is no longer in the live topic (it exists only in the
 frozen v0.2 corpus). Épreuve: 64/64 PASS, wake 327 tokens / 38.5 ms. The local MiniCPM5-2B reader
 is retired (too weak): deepseek-v4.1-flash is the reference reader for every new bench.
+
+
+## v0.7.2 — growth over months (2026-12-20)
+
+Bench `banc_grossissement.py` (private store matter): the store grows in **width** (a month brings
+new topics: the 11 real topics + 22 / 55 / 121 neutral synthetic distractors → 33 / 66 / 132 topics)
+and in **depth** (one topic living 3, 12, 24, 48 months: ChronoLex journal 17 → 60 / 120 / 240 dated
+lines). Reader deepseek-v4.1-flash, same 6-question / 7-fact grid.
+
+| width (topics) | wake (tok) | alerts | trigger | off-topic | comprehension |
+|---|---|---|---|---|---|
+| 11 | 355 | ✓ | 4/4 | 0/6 | 6/7 |
+| 33 | 394 | ✓ | 4/4 | 0/6 | 6/7 |
+| 66 | 403 | ✓ | 4/4 | 0/6 | 5/7 |
+| 132 | 395 | ✓ | 4/4 | 0/6 | 6/7 |
+| 132 + 60 open topics | 395 | ✓ | 4/4 | 0/6 | 6/7 |
+| 132 near-identical clones (stress) | 355 | ✓ | 2/4 | 0/6 | 3/7 |
+
+| depth (one topic) | journal lines | fact served | reader | packet max |
+|---|---|---|---|---|
+| 3 months | 17 | 2/3 | 6/7 | 250 tok |
+| 12 months | 60 | 2/3 | 6/7 | 273 tok |
+| 24 months | 120 | 2/3 | 6/7 | 270 tok |
+| 48 months | 240 | 2/3 | 6/7 | 270 tok |
+
+The one fact never served by a direct question is the ChronoLex computation rule ("déterministe"):
+the question shares no word with the answering clause ("lecture du contrat DETERMINISTE…",
+"aucun chiffre calculé par un LLM") — a lexical ceiling, stated in the README. Findings fixed in
+v0.7.2: the wake dropped ALERTES before open-topic lines when the budget was tight; the embedding
+cache re-encoded every topic on any write (1 539 ms at 132 topics → 67 ms incremental); the gate
+went silent on clear lexical evidence (sim 0.788); 6-letter stems missed seuils/seuil. Remaining
+weak spot: near-identical topics (stress row) dilute IDF and the affinity gate.

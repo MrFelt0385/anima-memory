@@ -38,6 +38,7 @@
     <div class="kpi"><b>0.88 vs 0.67</b><span>after a real compaction (summary): with vs without the re-wake</span></div>
     <div class="kpi"><b>327 tok</b><span>wake packet, once per session (~39 ms)</span></div>
     <div class="kpi"><b>6/7</b><span>live-memory bench, mini-packet after v0.7.1 (2/7 before)</span></div>
+    <div class="kpi"><b>132</b><span>topics = 12 months of store: still 6/7, wake ≤ 409 tok (v0.7.2)</span></div>
   </div>
 
   <h2>What it does</h2>
@@ -56,6 +57,9 @@
     shares no word with it (bench: 0/12 → 12/12).</li>
     <li><b>Nothing stays silent (v0.7.0)</b> — a topic <i>anchor</i> triggers it without any shared
     word; deadlines within 7 days appear in the wake agenda.</li>
+    <li><b>It holds when the store grows (v0.7.2)</b> — 11 → 132 topics: same comprehension (6/7),
+    same budget (wake 355 → 409 tok, alerts kept with 60 open topics); a 48-month topic (240 lines)
+    still answers 6/7; a write re-embeds one topic (~50–85 ms). Weak spot: near-identical topics.</li>
     <li><b>The packet carries the facts (v0.7.1)</b> — sentence-safe cuts, IDF + stem line selection
     (<i>briefing</i> when the message only names the topic), inter-subject links, topic title in
     deadline alerts, wider affinity gate, stricter dated corrections. Live-memory bench 2/7 → 6/7.</li>

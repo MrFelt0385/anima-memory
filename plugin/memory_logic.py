@@ -17,7 +17,7 @@ STOP = {"voir", "vois", "voyons", "let", "go", "stp", "svp", "plait", "plaît", 
     "fait", "faire", "cette", "tout", "tous", "toute", "toutes", "elle", "elles", "nous",
     "vous", "mais", "donc", "alors", "quand", "combien", "encore", "depuis", "entre",
     "leur", "leurs", "même", "aussi", "plus", "moins", "sans", "sous", "chez", "vers",
-    "peut", "doit", "être", "avoir", "était", "sera", "sais", "bien", "très", "toujours",
+    "peut", "doit", "doivent", "peuvent", "veulent", "faits", "faites", "devient", "être", "avoir", "était", "sera", "sais", "bien", "très", "toujours",
     "jamais", "rien", "donc", "voilà", "oui", "non", "merci", "salut", "bonjour",
     "doivent", "devoir", "peuvent", "veulent", "vouloir", "savoir", "après", "avant",
     "selon", "ainsi", "faites", "faits", "celui", "celle", "ceux", "celles", "dont", "lors",
@@ -140,15 +140,24 @@ def affinites(mem, text: str):
         if not ts:
             return []
         import zlib
-        key = tuple((t["slug"], t.get("last_touch") or "", zlib.crc32((t.get("body") or "").encode("utf-8"))) for t in ts)
-        if _EMB.get("key") != key:
+        import numpy as np
+        sigs = {t["slug"]: (t.get("last_touch") or "", zlib.crc32((t.get("body") or "").encode("utf-8")))
+                for t in ts}
+        if _EMB.get("sigs") != sigs:
             st = _EMB.get("model")
             if st is None:
                 st = SentenceTransformer("intfloat/multilingual-e5-small")
                 _EMB["model"] = st
-            docs = [f"passage: {(t.get('title') or '')} {(t.get('body') or '')[:600]}" for t in ts]
-            _EMB.update({"key": key, "slugs": [t["slug"] for t in ts],
-                         "topics": ts, "V": st.encode(docs, normalize_embeddings=True)})
+            # cache incrémental : une écriture ne ré-encode que le sujet touché
+            # (banc grossissement 20/12 : 132 sujets → 1 539 ms en tout ou rien, 1 sujet ≈ 20 ms)
+            vecs = _EMB.get("vecs") or {}
+            for t in ts:
+                if (vecs.get(t["slug"]) or (None, None))[0] != sigs[t["slug"]]:
+                    doc = f"passage: {(t.get('title') or '')} {(t.get('body') or '')[:600]}"
+                    vecs[t["slug"]] = (sigs[t["slug"]], st.encode([doc], normalize_embeddings=True)[0])
+            vecs = {t["slug"]: vecs[t["slug"]] for t in ts}
+            _EMB.update({"sigs": sigs, "slugs": [t["slug"] for t in ts], "topics": ts, "vecs": vecs,
+                         "V": np.array([vecs[t["slug"]][1] for t in ts])})
         q = _EMB["model"].encode([f"query: {text}"], normalize_embeddings=True)[0]
         sims = _EMB["V"] @ q
         return sorted(((sl, float(s)) for sl, s in zip(_EMB["slugs"], sims)), key=lambda x: -x[1])
@@ -187,6 +196,15 @@ def match_topics_gated(mem, text: str, max_n: int = 3):
             accept = lex_slug
     if not accept and top_sim >= 0.82 and any(h[1].get("slug") == top_slug for h in hits):
         accept = top_slug
+    if not accept and hits and hits[0][0] >= 5.0:
+        # 20/12 (banc grossissement) : question factuelle nette sur un sujet vivant — le
+        # lexical est fort et sans rival (« Que devient le déficit en fin de période ? » :
+        # chronolex 7,5 seul, affinité 0,788). La porte ne doit pas se taire devant une
+        # évidence lexicale ; plancher d'affinité 0,77 pour écarter le hors-sujet.
+        lex_slug = hits[0][1].get("slug")
+        second = hits[1][0] if len(hits) > 1 else 0.0
+        if dsim.get(lex_slug, 0.0) >= 0.77 and hits[0][0] >= 1.5 * max(second, 1e-9):
+            accept = lex_slug
     if not accept:
         return []
     t = next((h[1] for h in hits if h[1].get("slug") == accept), None)
@@ -356,8 +374,9 @@ def _topic_name_words(t: dict) -> set:
 
 def _journal_relevance(journal: list, query: str, t: dict) -> list:
     """Score de pertinence de chaque ligne de journal pour la question : IDF sur les lignes
-    + rapprochement par racine de 6 lettres (calculs ≈ calculé, corriger ≈ correction).
-    Les mots du nom du sujet (slug/titre) sont ignorés : ils désignent le sujet, pas la question.
+    + rapprochement par racine de 5 lettres des deux côtés (calculs ≈ calculé, seuils ≈ seuil,
+    corriger ≈ correction). Les mots du nom du sujet (slug/titre) sont ignorés : ils désignent
+    le sujet, pas la question.
     Retourne [0.0] * N quand la question ne porte aucun mot informatif (briefing)."""
     N = len(journal)
     if not N or not (query or "").strip():
@@ -366,20 +385,20 @@ def _journal_relevance(journal: list, query: str, t: dict) -> list:
     if not qw:
         return [0.0] * N
     toks = [set(re.findall(r"\w+", l.lower())) for l in journal]
-    stems = [{w[:6] for w in tk if len(w) >= 6} for tk in toks]
+    stems = [{w[:5] for w in tk if len(w) >= 5} for tk in toks]
     out = []
     for i in range(N):
         sc = 0.0
         for w in qw:
             df = sum(1 for tk in toks if w in tk)
-            if df == 0 and len(w) >= 6:
-                df = sum(1 for st in stems if w[:6] in st)
+            if df == 0 and len(w) >= 5:
+                df = sum(1 for st in stems if w[:5] in st)
             if df == 0:
                 continue
             idf = math.log(1 + N / (1 + df))
             if w in toks[i]:
                 sc += idf
-            elif len(w) >= 6 and w[:6] in stems[i]:
+            elif len(w) >= 5 and w[:5] in stems[i]:
                 sc += 0.6 * idf
         out.append(sc)
     return out
@@ -484,8 +503,57 @@ def liens_inter_sujets(mem, t: dict, query: str = "", max_n: int = 1, maxc: int 
         return []
 
 
-def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "",
-                      reserve_chars: int = 0) -> str:
+def _clause_pert(c: str, terms: list) -> int:
+    """Pertinence d'une clause : mot exact = 2, racine de 5 lettres = 1."""
+    toks = re.findall(r"\w+", c.lower())
+    tk = set(toks)
+    st = {w[:5] for w in toks if len(w) >= 5}
+    s = 0
+    for t in terms:
+        if t in tk:
+            s += 2
+        elif len(t) >= 5 and t[:5] in st:
+            s += 1
+    return s
+
+
+def _ligne_condensee(l: str, terms: list, maxc: int) -> str:
+    """Ligne de journal trop longue : garde le préfixe daté et les clauses qui portent un mot
+    de la question, jointes par « … » (banc grossissement : le fait « seuils 48h… » vit à la
+    fin de la ligne Découvertes, une coupe en tête le perdait). Sinon, coupe à la phrase."""
+    l = (l or "").strip()
+    if len(l) <= maxc:
+        return l
+    m = re.match(r"^(-\s*\d{4}-\d{2}-\d{2}\s*(?:\[J-\d+\])?\s*(?:🔴|🟡|🟢)?\s*)(.*)$", l)
+    prefixe, corps = (m.group(1), m.group(2)) if m else ("", l)
+    morceaux = [c.strip(" ;·") for c in re.split(r"\s*[;·]\s*|\.\s+|:\s+", corps) if c.strip(" ;·")]
+    if len(morceaux) > 1 and terms:
+        gardes = [0]  # la tête de la ligne (le titre du fait) reste toujours lisible
+        for i, c in enumerate(morceaux):
+            if _clause_pert(c, terms) > 0:
+                gardes.append(i)
+                # un titre court « … : » garde sa clause de développement
+                if c.endswith(":") and i + 1 < len(morceaux):
+                    gardes.append(i + 1)
+        gardes = sorted(set(gardes))
+        if gardes:
+            out = prefixe
+            prec = None
+            for i in gardes:
+                c = morceaux[i]
+                sep = "" if prec is None else (" " if i == prec + 1 else " … ")
+                if len(out) + len(sep) + len(c) > maxc:
+                    reste = maxc - len(out) - len(sep) - 2
+                    if reste >= 30:
+                        out += sep + _coupe_phrase(c, reste)
+                    break
+                out += sep + c
+                prec = i
+            return out.strip() if len(out) > len(prefixe) + 5 else _coupe_phrase(l, maxc)
+    return _coupe_phrase(l, maxc)
+
+
+def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "", reserve_chars: int = 0) -> str:
     """Mini-paquet par tour pour un sujet (borné, jamais tout le corps).
 
     · question avec des mots informatifs → les 2 lignes de journal les plus pertinentes
@@ -502,6 +570,7 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "",
     emo = [emotion_label(l)["saillance"] for l in journal]
     scores = _journal_relevance(journal, query, t)
     briefing = not (journal and scores and max(scores) > 0)
+    terms_q = [w for w in dict.fromkeys(words(query)) if w not in _topic_name_words(t)] if query else []
     sel_idx = []
     if journal:
         if briefing:
@@ -537,14 +606,17 @@ def topic_mini_packet(mem, t: dict, budget_tokens: int = 160, query: str = "",
         pass
     nxt = (t.get("nxt") or "").strip()
     if nxt:
-        add(95, "Prochain pas : " + _coupe_phrase(nxt, 120), 60)
+        add(95, "Prochain pas : " + _coupe_phrase(nxt, 120), 90)
     if briefing:
-        et = etat_extrait(t, 200)
+        et = etat_extrait(t, 230)
         if et:
-            add(92, et if et.lower().startswith("état") else "État : " + et, 90)
+            add(92, et if et.lower().startswith("état") else "État : " + et, 200)
     for i in sel_idx:
         l = obs_format(journal[i])
-        add(86, _coupe_phrase(l, 300 if emo[i] >= 0.7 else 200), 90)
+        if not briefing and terms_q:
+            add(86, _ligne_condensee(l, terms_q, 260), 160)
+        else:
+            add(86, _coupe_phrase(l, 300 if emo[i] >= 0.7 else 200), 160)
     for lb in liens_inter_sujets(mem, t, query=query, max_n=1, maxc=130):
         add(88, lb, 0)
     # Correction datée : si la ligne la plus récente sélectionnée est une correction et qu'une

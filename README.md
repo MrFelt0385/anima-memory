@@ -12,7 +12,7 @@ No LLM call, no cloud. The engine is Python 3.10+ stdlib only; embeddings are op
 
 Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`bench/`](bench/README.md)
 
-## At a glance (v0.7.1 — 2026-12-20)
+## At a glance (v0.7.2 — 2026-12-20)
 
 - **LongMemEval oracle 500** (official judge, deepseek-v4.1-flash reader): **0.858** (v34, 429/500) —
   above Mastra's published 84.2 (gpt-4o), Zep 71.2, GPT-4o full-context 60.6, Mem0 v1 49.
@@ -22,6 +22,11 @@ Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`ben
 - **Live-memory comprehension bench** (6 dated questions, 7 expected facts, flash reader): mini-packet
   **2/7 → 6/7** on the live store after the v0.7.1 fixes, 6/7 on the frozen corpus; wake packet 2/7
   (it is an index), raw-journal RAG 2/7.
+- **Growth bench** (11 → 132 topics = 12 months of a store, flash reader): trigger 4/4, off-topic
+  0/6, comprehension 6/7 at 11 / 33 / 66 / 132 topics; wake 355 → 409 tokens (alerts kept even with
+  60 open topics); after a write the embeddings refresh in ~50–85 ms (incremental cache;
+  before 1 539 ms at 132 topics); one 48-month topic (240 journal lines) still answers 6/7;
+  worst case (near-identical cloned topics) drops to 3/7.
 - **Cache** `topics()` ×118 (11 topics) to ×156 (1000 topics); **dated corrections** 0/12 → 12/12.
 - **Context cost**: ~615 fixed tokens per request (−58 %), wake 327 tokens once per session,
   mini-packet ≤ 260 tokens when a topic is touched.
@@ -29,6 +34,16 @@ Landing page: https://mrfelt0385.github.io/anima-memory/ · Bench scripts: [`ben
   no cap. Épreuve 64/64, portable selftest 15/15.
 
 ## What it does
+
+*v0.7.2* (2026-12-20): **it holds when the store grows over months** (banc « grossissement »).
+Stem match at 5 letters from both sides (calculs ≈ calculé, seuils ≈ seuil); a long journal line is
+condensed to its head clause + the clauses holding a query word (« l'app constate un dépassement de
+seuil (48h/sem, 44h moy/12 sem, 10h/j, 11h repos) »); the `## État` paragraph keeps its 200-char
+floor inside the budget (junk blocks are dropped before it); the wake budget is paid first on the
+topic lists, never on deadline alerts; the embedding cache is incremental (one write re-encodes
+one topic); the affinity gate accepts an unambiguous lexical hit (score ≥ 5, 1.5× the runner-up,
+affinity ≥ 0.77). Growth bench: 11 → 132 topics, 6/7 comprehension, 4/4 triggers, 0/6 false
+triggers; a topic of 240 lines (48 months) still answers 6/7.
 
 *v0.7.1* (2026-12-20): **the packet carries the facts.** Cuts land on a sentence or clause boundary
 (never mid-word or on an em dash: « début décemb… » no longer loses the 30/11-06/12 window); journal
