@@ -15,6 +15,7 @@ No LLM call, no cloud, no required dependency: the engine is Python 3.10+ standa
 | What | Number |
 |---|---|
 | LongMemEval **oracle subset** 500 — bench pipeline, official judge, flash reader | **0.858** (429/500) |
+| LongMemEval **S — full haystack** 500 — simple BM25+dates pipeline (not v34) | **0.472** (236/500) |
 | Compaction: summary alone → summary + re-wake | 0.670 → **0.880** (p < 0.0001) |
 | Live-memory comprehension (6 dated questions, 7 facts) | **6/7** — raw-journal RAG: 2/7 |
 | Store growth: 11 → 132 subjects over 12 months | **6/7**, 4/4 triggers, 0/6 off-topic |
@@ -27,8 +28,9 @@ gold evidence sessions), with the research pipeline in `bench/` (v34: dated obse
 session raw + BM25 lines + time lever). The plugin shipped here implements the retrieval-and-packets
 side, measured on the live-memory bench above (6/7) — it does **not** run that pipeline. Published
 LongMemEval numbers for other systems (Mastra 84.2 gpt-4o / 94.87 gpt-5-mini, Zep 71.2, GPT-4o
-full-context 60.6, Mem0 v1 49) are on the full haystack and are **not directly comparable** to this
-oracle score.
+full-context 60.6, Mem0 v1 49) are full-haystack numbers. Our first full-haystack run (simple
+BM25+dates pipeline, no observations) scores **0.472** — in the Mem0 range; the v34 pipeline has
+not been measured on the full haystack yet.
 
 ## What the model actually sees
 
