@@ -14,7 +14,7 @@ No LLM call, no cloud, no required dependency: the engine is Python 3.10+ standa
 
 | What | Number |
 |---|---|
-| LongMemEval oracle 500 — official judge, flash reader | **0.858** (429/500) |
+| LongMemEval **oracle subset** 500 — bench pipeline, official judge, flash reader | **0.858** (429/500) |
 | Compaction: summary alone → summary + re-wake | 0.670 → **0.880** (p < 0.0001) |
 | Live-memory comprehension (6 dated questions, 7 facts) | **6/7** — raw-journal RAG: 2/7 |
 | Store growth: 11 → 132 subjects over 12 months | **6/7**, 4/4 triggers, 0/6 off-topic |
@@ -22,8 +22,13 @@ No LLM call, no cloud, no required dependency: the engine is Python 3.10+ standa
 | Reachable memory | **~52,000 chars** in 11 subjects (was a 4,000-char cap) — no cap |
 | Tests | **64/64** · portable selftest 15/15 |
 
-Published references on the same judge: Mastra 84.2 (gpt-4o), Zep 71.2, GPT-4o full-context 60.6,
-Mem0 v1 49. ANIMA reaches 0.858 with a *flash* model.
+**Scope of the 0.858.** Measured on the LongMemEval *oracle* subset (the haystack holds only the
+gold evidence sessions), with the research pipeline in `bench/` (v34: dated observation log + last
+session raw + BM25 lines + time lever). The plugin shipped here implements the retrieval-and-packets
+side, measured on the live-memory bench above (6/7) — it does **not** run that pipeline. Published
+LongMemEval numbers for other systems (Mastra 84.2 gpt-4o / 94.87 gpt-5-mini, Zep 71.2, GPT-4o
+full-context 60.6, Mem0 v1 49) are on the full haystack and are **not directly comparable** to this
+oracle score.
 
 ## What the model actually sees
 

@@ -3,6 +3,12 @@
 Setting: **LongMemEval oracle 500** (official yes/no judge) and **LoCoMo full 1986** (token F1),
 reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version.
 
+**Scope caveat.** These numbers come from the research pipeline in `bench/` (long-context
+observations + session text + lines), not from the plugin shipped in `plugin/`. They are measured
+on the LongMemEval *oracle* subset (only the gold evidence sessions are in the haystack), so they
+are **not directly comparable** to published full-haystack numbers (Mastra, Zep, Mem0). The
+shipped plugin is measured by the live-memory bench (6/7, raw-journal RAG 2/7).
+
 ## Summary (at a glance)
 
 | what | result |
@@ -44,7 +50,7 @@ reader = deepseek-v4.1-flash (Nous API), same retrieval budget for every version
 | v26 | 0.732 | ensemble of two observers (temp 0 + 0.7, merged) — no gain (LoCoMo 0.267 tied), doubles the cost |
 | **v27** | **0.804** | three voices: observations (theme) + **last sessions raw text with roles** (fine voice) + top-6 lines — **best LongMemEval**, assistant 0.45 -> 0.93, ku 0.94, user 0.99 |
 | v28 | 0.796 | v27 + **bass line** (first sentence of every session, dated) — LME flat (multi .68 -> .71, ku .96, temporal .65), **LoCoMo 0.273 = new best** |
-| **v29** | **0.850** | v27 + **le levier** (fulcrum: question date, session ages, span) + **colonnes d'angle** (last 3 observations recalled before the question) — **beats Mastra's published 84.2 (gpt-4o) with a flash model** |
+| **v29** | **0.850** | v27 + **le levier** (fulcrum: question date, session ages, span) + **colonnes d'angle** (last 3 observations recalled before the question) — **0.850 on the oracle subset** (bench pipeline, not the plugin; not comparable to published full-haystack numbers) |
 | v30 | 0.830 | v29 without the 3056-char cap on observations ("the brine covers everything") — no truncation — rejected (LME -0.020, LoCoMo 0.267 tied) |
 | v31 | 0.834 | v29 + **zone d'exclusion** (3 observations most linked lexically to the question, recalled with their date, before the question) — no gain (LME -0.016, LoCoMo 0.264) — rejected |
 | v32 | 0.836 | v29 + **bass line** (first sentence of every session) — no gain on LME (multi .73, pref .83), **LoCoMo 0.273 tied best** — rejected |
@@ -86,7 +92,7 @@ Best LoCoMo: **v28 / v32 — 0.273** (v28: cat1 .265 · cat2 .280 · cat3 .133 �
 ## Public references (as of 2026-12)
 
 LongMemEval: Mem0 v1 49 % · GPT-4o full-context 60.6 % · **Zep 71.2 %** · Mastra 84.2 % (gpt-4o) / 94.87 % (gpt-5-mini).
-ANIMA reaches **85.8 %** (v34) with a flash-class model — above Mastra's 84.2 (gpt-4o), below its 94.87 (gpt-5-mini, a stronger reader).
+ANIMA v34 reaches **85.8 %** (v34) on the **oracle subset** with a flash-class model. These references are full-haystack scores: no direct comparison is claimed.
 
 ## Statistical significance (2026-12-20)
 
