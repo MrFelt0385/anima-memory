@@ -26,6 +26,8 @@ Commandes :
   verifier "<question>"  boucle retour : le paquet ne sait pas → le magasin
                          répond (mini-paquet) ; sinon absence datée
   echeance <sujet> <date>  échéance (alerte au réveil une fois dépassée ; « - » retire)
+  champ <sujet> <cle> <val>  fixe un champ du frontmatter (aile, status, horizon, domaine, tags, ancres, cible, intention, voie, sous_cibles)
+  touch <sujet> "note" [--deduit]  ajoute une note ; --deduit la marque « [déduit] » (non observé directement)
   absence <sujet> "texte"  inscrit une absence datée (« vérifié, aucune trace »)
   source <ref|sujet> [--texte "…"]  suivre une référence [s:…] jusqu'au message d'origine (state.db, lecture seule)
   couverture             route de couverture : tous les sujets par échelle (statut, prochain pas, échéance, alerte)
@@ -491,7 +493,7 @@ def cmd_find(q: str) -> str:
     return "\n".join(out)
 
 
-def cmd_touch(q: str, note: str, ref: str = "") -> str:
+def cmd_touch(q: str, note: str, ref: str = "", deduit: bool = False) -> str:
     t = find_topic(q)
     if not t:
         return f"sujet introuvable : « {q} » (créez-le avec `mem new`)"
@@ -501,6 +503,10 @@ def cmd_touch(q: str, note: str, ref: str = "") -> str:
     if "## Journal" not in body:
         body += "\n\n## Journal\n"
     suffix = f" [{(ref or '').strip()}]" if (ref or "").strip() else ""
+    if deduit and not note.strip().lower().startswith("["):
+        note = "[déduit] " + note.strip()
+    else:
+        note = note.strip()
     body += f"\n- {today()} — {note.strip()}{suffix}"
     write_topic(t["path"], meta, body + "\n")
     return f"✓ {t['title']} : contact enregistré ({today()})"
@@ -586,6 +592,33 @@ def cmd_echeance(q: str, date: str) -> str:
             return "date attendue AAAA-MM-JJ (ou « - » pour retirer)"
         meta["echeance"] = date.strip()[:10]
         msg = f"échéance = {meta['echeance']}"
+    write_topic(t["path"], meta, t["body"])
+    return f"✓ {t['title']} : {msg}"
+
+
+CHAMPS_FRONTMATTER = ("aile", "status", "horizon", "domaine", "tags", "ancres",
+                      "cible", "intention", "voie", "sous_cibles", "cible_etat")
+
+
+def cmd_champ(q: str, key: str, value: str) -> str:
+    """Fixe un champ du frontmatter (aile, status, horizon, domaine, tags, ancres,
+    cible, intention, voie, sous_cibles). Valeur « - » = retire le champ."""
+    t = find_topic(q)
+    if not t:
+        return f"sujet introuvable : « {q} »"
+    k = key.strip().lower()
+    if k not in CHAMPS_FRONTMATTER:
+        return "champ inconnu : « " + key + " » (connus : " + ", ".join(CHAMPS_FRONTMATTER) + ")"
+    meta = dict(t["meta"])
+    v = value.strip()
+    if k in ("tags", "ancres", "sous_cibles") and not v.startswith("[") and v not in ("-", ""):
+        v = "[" + ", ".join(x.strip() for x in v.split(",") if x.strip()) + "]"
+    if v in ("-", "", "aucun", "none"):
+        meta.pop(k, None)
+        msg = f"{k} retiré"
+    else:
+        meta[k] = v
+        msg = f"{k} = {v}"
     write_topic(t["path"], meta, t["body"])
     return f"✓ {t['title']} : {msg}"
 
@@ -1011,10 +1044,12 @@ def main(argv: list) -> int:
         out = cmd_verifier(" ".join(args), flag("--sujet", "")) if args else "usage : verifier \"<question>\" [--sujet X]"
     elif cmd == "echeance":
         out = cmd_echeance(args[0], args[1]) if len(args) >= 2 else "usage : echeance <sujet> <AAAA-MM-JJ|->"
+    elif cmd == "champ":
+        out = cmd_champ(args[0], args[1], " ".join(args[2:])) if len(args) >= 3 else "usage : champ <sujet> <cle> <valeur|->"
     elif cmd == "absence":
         out = cmd_absence(args[0], " ".join(args[1:])) if len(args) >= 2 else "usage : absence <sujet> \"<question vérifiée>\""
     elif cmd == "touch":
-        out = cmd_touch(args[0], " ".join(args[1:]), ref=flag("--ref", "")) if len(args) >= 2 else "usage : touch <sujet> \"note\" [--ref s:…/m:…]"
+        out = cmd_touch(args[0], " ".join(args[1:]), ref=flag("--ref", ""), deduit="--deduit" in rest) if len(args) >= 2 else "usage : touch <sujet> \"note\" [--ref s:…/m:…] [--deduit]"
     elif cmd == "source":
         out = cmd_source(" ".join(args), needle=flag("--texte", "")) if args else __doc__
     elif cmd == "next":

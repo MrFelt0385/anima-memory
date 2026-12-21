@@ -70,6 +70,28 @@ v15 0.218 · v16 0.264 · v17 0.252 · v18 0.267 · v19 0.263 · v20 0.267 · v2
 
 Best LoCoMo: **v28 / v32 — 0.273** (v28: cat1 .265 · cat2 .280 · cat3 .133 · cat4 .332 · cat5 .191).
 
+
+## LongMemEval S — full haystack (2026-12-21)
+
+First non-oracle number: the 500 questions with the **full haystack** (54 sessions/question,
+~115k tokens), the simple retrieval pipeline (BM25 top-12 + dates + SYS_NEW), official yes/no
+judge, flash reader. This is **not** the v34 observation pipeline of the section above.
+
+| type | score | n |
+|---|---|---|
+| knowledge-update | 0.68 | 78 |
+| multi-session | 0.33 | 133 |
+| single-session-assistant | 0.30 | 56 |
+| single-session-preference | 0.40 | 30 |
+| single-session-user | 0.77 | 70 |
+| temporal-reasoning | 0.42 | 133 |
+| **GLOBAL** | **0.472** (236/500) | 500 |
+
+Published LongMemEval references (as reported by their authors; settings may differ):
+Mem0 v1 49 · GPT-4o full-context 60.6 · Zep 71.2 · Mastra 84.2 (gpt-4o) / 94.87 (gpt-5-mini).
+ANIMA's simple pipeline is at **47.2 %**, in the Mem0 range — the v34 pipeline has not been
+measured on the full haystack yet.
+
 ## What the experiments say
 
 - **Compression wins, pruning loses.** Compressing the whole history into dated
