@@ -1,3 +1,7 @@
+> **This is the Python prototype (v0.2.6). The project continues as [ANIMA Studio](https://github.com/MrFelt0385/anima-studio) — Rust core, CLI, desktop app and reproducible bench.**
+>
+> **Le projet continue sous le nom d'[ANIMA Studio](https://github.com/MrFelt0385/anima-studio) (cœur Rust, CLI, application Tauri, banc reproductible).** Ce dépôt reste l'archive du prototype Python et du journal de recherche.
+
 # anima-memory
 
 **Dated, self-pruning memory for Hermes Agent.** Each subject lives in one markdown file in your
